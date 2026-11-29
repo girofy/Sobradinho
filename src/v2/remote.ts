@@ -245,6 +245,17 @@ export const api = {
     if (r.error) throw r.error;
   },
   async removeListing(id: string) { if (!isUuid(id)) return; const r = await supabase.from('listings').delete().eq('id', id); if (r.error) throw r.error; },
+  /** Quantos moradores já entraram. null se o banco não deixar contar (aí a tela simplesmente não mostra). */
+  async memberCount(): Promise<number | null> {
+    const r = await supabase.from('profiles').select('id', { count: 'exact', head: true });
+    return r.error ? null : (r.count ?? null);
+  },
+  /** true se nenhum OUTRO perfil usa esse @. Se a consulta falhar, libera: o banco ainda é quem decide ao salvar. */
+  async handleFree(handle: string, uid: string): Promise<boolean> {
+    const r = await supabase.from('profiles').select('id').eq('handle', handle).neq('id', uid).limit(1);
+    if (r.error) return true;
+    return (r.data?.length ?? 0) === 0;
+  },
   async redeemInvite(code: string) { const r = await supabase.rpc('redeem_invite', { p_code: code }); if (r.error) throw r.error; return !!r.data; },
   async deleteAccount() { const r = await supabase.rpc('delete_my_account'); if (r.error) throw r.error; },
   raw,

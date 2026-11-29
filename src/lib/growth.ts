@@ -1,3 +1,4 @@
+import { shortRef } from '../v2/track';
 // Sistema de convites, Fundador e Verificado.
 // Hoje roda no aparelho. Com Firebase: contadores e vagas Fundador precisam de transação no servidor.
 export const FOUNDER_LIMIT = 100; // vagas do selo Fundador (ajuste aqui)
@@ -20,8 +21,7 @@ export function readInvitees(): Invitee[] {
   try { return JSON.parse(localStorage.getItem(K_INVITEES) || '[]'); } catch { return []; }
 }
 
-// PRÉVIA: números de exemplo pro ranking de convites enquanto não há cadastro real.
-// Trocar por query ordenada por invitedCount no Firebase.
+// Só usado pela tela antiga (src/components/ProfileView.tsx), que o app atual não carrega.
 export const INVITE_RANKING_SEED = [14, 11, 9, 7, 5, 4, 3, 2];
 
 // Dados reais do banco (a store preenche isto ao carregar). Enquanto vazio, cai no modo local antigo.
@@ -45,7 +45,7 @@ export function inviteCodeFor(name: string): string {
 }
 
 export function inviteLink(code: string): string {
-  return `${window.location.origin}${import.meta.env.BASE_URL}?c=${encodeURIComponent(code)}`;
+  return `${window.location.origin}${import.meta.env.BASE_URL}?c=${encodeURIComponent(code)}&r=${shortRef()}`;
 }
 
 export interface GrowthStats {
@@ -85,7 +85,7 @@ export function captureReferral(): string | null {
 
 export async function shareInvite(code: string, name: string): Promise<'shared' | 'copied' | 'failed'> {
   const url = inviteLink(code);
-  const text = `${name} te chamou pro Sobradinho Online. Entra pelo meu código ${code} e vira cidadão fundador!`;
+  const text = `Vê o que Sobradinho tá votando hoje. Quero ver se você concorda comigo:`;
   try {
     if (navigator.share) {
       await navigator.share({ title: 'Sobradinho Online', text, url });

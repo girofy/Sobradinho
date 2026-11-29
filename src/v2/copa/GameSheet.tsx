@@ -1,0 +1,237 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Download, MessageCircle, RotateCcw, Share2, X } from 'lucide-react';
+import { HOODS } from '../data';
+import { haptic } from '../ui';
+import { celebrate } from '../celebrate';
+import { downloadFile, gameCard } from '../shareCard';
+import { nativeShare, openWhatsApp } from '../shareKit';
+import { readGuest, saveGuest, shortLink, track } from '../track';
+import { readPass } from '../forro/pass';
+import { Arena, type RunResult } from './Arena';
+import { sfx } from './sfx';
+import { CopaBoard } from './CopaBoard';
+import { type HoodPoints, type LacoResult, fetchHoodPoints, sendFeedback, submitLaco } from './score';
+import { type Medal, MEDALS, applyRun, readStats } from '../laco/medals';
+import type { LacoEnd } from '../laco/engine';
+
+const Laco3D = React.lazy(() => import('../laco/Laco3D'));
+
+/** WebGL2 e um aparelho que aguenta: 3D. Senão, o jogo leve 2D. */
+function detect(): { can3d: boolean; quality: 'high' | 'low' } {
+  try {
+    const c = document.createElement('canvas'); const gl = c.getContext('webgl2');
+    if (!gl) return { can3d: false, quality: 'low' };
+    const mem = (navigator as unknown as { deviceMemory?: number }).deviceMemory; const cores = navigator.hardwareConcurrency || 4;
+    if ((mem && mem < 2) || cores < 4) return { can3d: false, quality: 'low' };
+    return { can3d: true, quality: (mem && mem <= 3) || cores <= 4 ? 'low' : 'high' };
+  } catch { return { can3d: false, quality: 'low' }; }
+}
+
+export interface GameSheetProps {
+  initialName?: string;
+  initialHood?: string;
+  code?: string;
+  /** quem desafiou: nome, bairro e laços */
+  friend?: { n: string; h: string; l: number } | null;
+  surface: string;
+  onClose: () => void;
+}
+
+interface Run { lacos: number; perfects: number; bestStreak: number; level: number; shot: string | null; engine: '3d' | '2d' }
+
+export const GameSheet: React.FC<GameSheetProps> = ({ initialName = '', initialHood = '', friend, surface, onClose }) => {
+  const pass = useRef(readPass()).current;
+  const guest = useRef(readGuest()).current;
+  const [name, setName] = useState(pass?.name || guest.name || initialName);
+  const [hood, setHood] = useState(pass?.hood || guest.hood || initialHood);
+  const [phase, setPhase] = useState<'intro' | 'play' | 'result'>('intro');
+  const [run, setRun] = useState<Run | null>(null);
+  const [res, setRes] = useState<LacoResult | null>(null);
+  const [fresh, setFresh] = useState<Medal[]>([]);
+  const [next, setNext] = useState<{ medal: Medal; left: number } | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [link, setLink] = useState('');
+  const [note, setNote] = useState('');
+  const [tick, setTick] = useState(0);
+  const [key, setKey] = useState(0);
+  const [table, setTable] = useState<HoodPoints[] | null>(null);
+  const [shared, setShared] = useState(false);
+  const [exit, setExit] = useState(false);
+  const [fb, setFb] = useState<{ open: boolean; rating: number; text: string; sent: boolean }>({ open: false, rating: 0, text: '', sent: false });
+  const cap = useRef(detect()).current;
+  const [engine, setEngine] = useState<'3d' | '2d'>(cap.can3d ? '3d' : '2d');
+  const cardP = useRef<Promise<File | null> | null>(null);
+  const stats = readStats();
+
+  useEffect(() => { track('game_play', { surface, open: true }); fetchHoodPoints().then(setTable); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const first = (name.trim().split(/\s+/)[0] || '').slice(0, 24);
+  const who = first.length >= 2 ? first : 'Vaqueiro';
+
+  const start = (h?: string) => {
+    const hh = h ?? hood; if (!hh) return;
+    haptic('pop'); sfx.unlock(); setHood(hh); saveGuest({ name: first, hood: hh });
+    track('game_play', { surface, engine }, hh);
+    setRun(null); setRes(null); setFile(null); setLink(''); setNote(''); setShared(false); setKey((k) => k + 1); setPhase('play');
+  };
+
+  const finish = async (r: Run) => {
+    setRun(r); setPhase('result');
+    const m = applyRun({ lacos: r.lacos, perfects: r.perfects, bestStreak: r.bestStreak }); setFresh(m.fresh); setNext(m.next);
+    track('game_done', { lacos: r.lacos, perfects: r.perfects, engine: r.engine }, hood);
+    celebrate(r.lacos >= 5 ? 'big' : 'small');
+    const s = await submitLaco(who, hood, r.lacos, r.perfects);
+    setRes(s); setTick((t) => t + 1);
+    fetchHoodPoints().then(setTable);
+    // cartão e link curto começam na hora; o botão espera ficarem prontos
+    const line = s?.hoodPos ? `${hood} é o ${s.hoodPos}º na tabela` : `Jogando pelo ${hood}`;
+    cardP.current = (async () => {
+      const o = { name: who, hood, score: r.lacos, tierTitle: '', tierEmoji: '', rank: null, players: null, unit: r.lacos === 1 ? 'laço' : 'laços', line };
+      let f: File | null = null; try { f = await gameCard({ ...o, scene: r.shot ?? null }); } catch { try { f = await gameCard(o); } catch { f = null; } }
+      setFile(f); return f;
+    })();
+    shortLink({ t: 'laco', n: who, h: hood, l: r.lacos, pos: s?.hoodPos || undefined }).then(setLink);
+  };
+  const finish3d = (e: LacoEnd) => finish({ lacos: e.lacos, perfects: e.perfects, bestStreak: e.bestStreak, level: e.level, shot: e.shot, engine: '3d' });
+  const finish2d = (r: RunResult) => finish({ lacos: r.hits, perfects: r.perfects, bestStreak: r.combo, level: r.level, shot: null, engine: '2d' });
+
+  const pos = res?.hoodPos || 0;
+  const text = () => {
+    const l = run?.lacos ?? 0;
+    const head = `🐂 Laço na Barragem de Sobradinho: lacei ${l} ${l === 1 ? 'boi' : 'bois'} pelo ${hood}.`;
+    const mid = pos ? (pos === 1 ? ` O ${hood} lidera a tabela. Ajuda a segurar!` : ` O ${hood} tá em ${pos}º. Ajuda a subir!`) : ' Ajuda o seu bairro a subir na tabela!';
+    return head + mid;
+  };
+  const getLink = async () => link || (await shortLink({ t: 'laco', n: who, h: hood, l: run?.lacos ?? 0, pos: pos || undefined }));
+  const share = async () => {
+    haptic('pop');
+    const f = file ?? (cardP.current ? await cardP.current : null); const url = await getLink();
+    const r = await nativeShare({ text: text(), url, file: f ?? undefined, surface: 'laco-card', hood });
+    if (r === 'shared' || r === 'copied') setShared(true);
+    if (r === 'failed' && f) { downloadFile(f); setNote('Imagem salva. Poste no seu status!'); }
+    else if (r === 'copied') setNote('Copiado! Cole no WhatsApp.');
+  };
+  const wa = async () => { haptic('pop'); const url = await getLink(); setShared(true); openWhatsApp(text(), url, 'laco-whatsapp', hood); };
+
+  const close = () => { if (phase === 'result' && run && run.lacos > 0 && !shared) setExit(true); else onClose(); };
+  const saveName = (v: string) => { setName(v); };
+  const commitName = () => { saveGuest({ name: first, hood }); if (run && first.length >= 2) void submitLaco(first, hood, 0, 0); };
+
+  const beat = friend && run ? (run.lacos > friend.l ? `Você ganhou de ${friend.n || 'seu amigo'}! (${run.lacos} a ${friend.l}) 🏆` : run.lacos === friend.l ? `Empate com ${friend.n || 'seu amigo'}. Joga de novo pra desempatar.` : `${friend.n || 'Seu amigo'} ainda ganha: ${friend.l} a ${run.lacos}. Revanche?`) : null;
+  const mine = table?.findIndex((t) => t.hood === hood) ?? -1;
+
+  return (
+    <div className="fixed inset-0 z-[100] mx-auto max-w-md text-zinc-900 overflow-y-auto bg-white"
+      style={{ height: '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 20px)' }} role="dialog" aria-label="Laço na Barragem">
+      <div className="px-5 pt-4 flex items-center justify-between relative z-10">
+        <span className="h-8 px-3 rounded-full bg-blue-600 text-white text-[13px] font-extrabold inline-flex items-center gap-1.5">🐂 Laço na Barragem <span className="px-1.5 py-0.5 rounded bg-white/20 text-[10px] tracking-wider">BETA</span></span>
+        <button onClick={() => { haptic(); close(); }} aria-label="Fechar" className="w-11 h-11 rounded-full bg-zinc-100 flex items-center justify-center active:bg-zinc-200"><X className="w-6 h-6" /></button>
+      </div>
+
+      {phase === 'intro' && (
+        <div>
+          <div className="absolute inset-x-0 top-0 h-[380px] overflow-hidden" style={{ background: 'linear-gradient(180deg,rgba(4,30,120,.62) 0%,rgba(4,30,120,0) 34%,rgba(4,30,120,.82) 100%), url(/img/barragem-capa.jpg) 60% 40%/cover' }}>
+            <div className="absolute left-5 right-5 bottom-[84px] text-white"><p className="text-[12px] font-extrabold tracking-[0.3em]" style={{ textShadow: '0 2px 10px rgba(0,0,0,.5)' }}>SOBRADINHO · BAHIA</p><h1 className="text-[44px] leading-[0.95] font-extrabold tracking-tight mt-1" style={{ textShadow: '0 4px 24px rgba(0,0,0,.55)' }}>Laço na<br />Barragem</h1></div>
+          </div>
+        <div className="relative px-5 pb-6 pt-5 rounded-t-[32px] bg-white" style={{ marginTop: 270, boxShadow: '0 -18px 40px -22px rgba(4,30,120,.55)' }}>
+          {friend && (
+            <div className="mt-3 rounded-2xl bg-blue-50 ring-1 ring-blue-200 p-3 flex items-center gap-3 animate-pop">
+              <span className="w-11 h-11 rounded-full bg-blue-600 text-white font-extrabold text-[20px] flex items-center justify-center shrink-0">{(friend.n[0] || '?').toUpperCase()}</span>
+              <div className="min-w-0"><p className="text-[15px] font-extrabold leading-tight truncate">{friend.n || 'Um vizinho'}{friend.h ? ` · ${friend.h}` : ''}</p><p className="text-[13px] text-zinc-600">laçou <b className="text-blue-700">{friend.l} {friend.l === 1 ? 'boi' : 'bois'}</b>. Consegue mais?</p></div>
+            </div>
+          )}
+          <h2 className="text-[34px] leading-[1.04] font-extrabold tracking-tight mt-3 text-[#0B1F4D]">Laça o boi.<br />Seu bairro sobe na tabela.</h2>
+          <p className="text-[16px] text-zinc-600 mt-2 leading-snug">Cada laço seu vale <b className="text-zinc-900">1 ponto pro seu bairro</b>, pra sempre. Aqui não tem recorde pra bater: <b className="text-zinc-900">tudo que você faz soma</b>.</p>
+
+          <p className="text-[12px] font-extrabold uppercase tracking-wider text-zinc-500 mt-5 mb-2">{hood ? 'Sua torcida' : 'Escolha sua torcida pra começar'}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {HOODS.map((h) => {
+              const i = table?.findIndex((t) => t.hood === h) ?? -1; const row = i >= 0 ? table![i] : null; const on = hood === h;
+              return (
+                <button key={h} onClick={() => (hood ? setHood(h) : start(h))} aria-pressed={on}
+                  className={`min-h-[64px] rounded-2xl px-3 py-2 text-left transition-transform active:scale-[.97] ${on ? 'bg-blue-600 text-white ring-2 ring-blue-700' : 'bg-white ring-1 ring-zinc-200 text-zinc-900'}`}>
+                  <span className="block text-[16px] font-extrabold leading-tight">{h}</span>
+                  <span className={`block text-[12px] font-bold ${on ? 'text-white/80' : 'text-zinc-500'}`}>{row ? `${i + 1}º · ${row.points} laços` : 'ainda sem pontos'}</span>
+                </button>
+              );
+            })}
+          </div>
+          {hood && <button onClick={() => start()} className="mt-5 w-full h-16 rounded-2xl bg-blue-600 text-white text-[19px] font-extrabold flex items-center justify-center gap-2 active:scale-[.98] transition-transform">Jogar pelo {hood} <ArrowRight className="w-6 h-6" /></button>}
+          {cap.can3d && <button onClick={() => { haptic(); setEngine(engine === '3d' ? '2d' : '3d'); }} className="mt-2 w-full h-10 text-[13px] font-bold text-zinc-500">{engine === '3d' ? 'Celular travando? Usar o modo leve' : 'Voltar pro modo 3D da barragem'}</button>}
+          {stats.total > 0 && <p className="text-center text-[13px] font-bold text-zinc-500 mt-1">Você já tem {stats.total} {stats.total === 1 ? 'laço' : 'laços'} · {stats.medals.length} de {MEDALS.length} medalhas</p>}
+          <div className="mt-4"><CopaBoard mine={hood || undefined} /></div>
+          <p className="text-[12px] text-zinc-400 text-center mt-4 leading-snug">Versão beta: ainda estamos ajustando. Depois da partida você pode dar sua opinião.</p>
+        </div>
+        </div>
+      )}
+
+      {phase === 'play' && engine === '2d' && <div className="px-4 pt-4 pb-6"><Arena key={key} onDone={finish2d} /></div>}
+      {phase === 'play' && engine === '3d' && (
+        <React.Suspense fallback={<div className="fixed inset-0 z-[110] bg-white flex items-center justify-center text-[17px] font-extrabold text-[#0B1F4D]">Carregando a barragem…</div>}>
+          <Laco3D key={key} quality={cap.quality} bot={new URLSearchParams(window.location.search).has('bot')} onDone={finish3d} onExit={() => setPhase('intro')} />
+        </React.Suspense>
+      )}
+
+      {phase === 'result' && run && (
+        <div className="px-5 pb-6 text-center">
+          <p className="mt-4 text-[13px] font-extrabold uppercase tracking-[0.16em] text-blue-600">{run.lacos === 0 ? 'Não foi dessa vez' : run.lacos >= 5 ? 'Que partida!' : 'Boa, vaqueiro!'}</p>
+          <p className="text-[104px] leading-none font-extrabold tracking-tight mt-1 text-[#0B1F4D] animate-pop">{run.lacos}</p>
+          <p className="text-[17px] font-extrabold text-zinc-700">{run.lacos === 1 ? 'laço' : 'laços'} pro {hood}</p>
+          {res && res.added > 0 && <p className="mt-1 text-[14px] font-bold text-emerald-700">+{res.added} na tabela do bairro</p>}
+
+          {beat && <p className="mt-3 rounded-2xl bg-blue-50 ring-1 ring-blue-200 px-4 py-3 text-[16px] font-extrabold">{beat}</p>}
+          {fresh.length > 0 && (
+            <div className="mt-3 rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-3 animate-pop">
+              <p className="text-[12px] font-extrabold uppercase tracking-wider text-amber-700">{fresh.length > 1 ? 'Medalhas novas' : 'Medalha nova'}</p>
+              <div className="mt-1 flex flex-wrap justify-center gap-2">{fresh.map((m) => <span key={m.id} className="px-3 py-1.5 rounded-full bg-white ring-1 ring-amber-300 text-[14px] font-extrabold">{m.emoji} {m.title}</span>)}</div>
+            </div>
+          )}
+          {next && <p className="mt-3 text-[14px] font-bold text-zinc-600">Próxima medalha: <b className="text-zinc-900">{next.medal.emoji} {next.medal.title}</b> · faltam {next.left} {next.medal.id === 'trinca' || next.medal.id === 'sequencia' || next.medal.id === 'perfeito' ? '' : next.left === 1 ? 'laço' : 'laços'}{next.medal.id === 'trinca' ? ' numa partida' : next.medal.id === 'sequencia' ? ' seguidos' : next.medal.id === 'perfeito' ? ' (acerte no meio)' : ''}</p>}
+
+          <button onClick={share} disabled={!file && !cardP.current} className="mt-4 w-full min-h-[60px] rounded-2xl bg-blue-600 text-white text-[18px] font-extrabold flex items-center justify-center gap-2 active:scale-[.98] disabled:opacity-60"><Share2 className="w-6 h-6" /> Chamar a turma do {hood}</button>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <button onClick={wa} className="h-12 rounded-2xl bg-[#25D366] text-zinc-950 text-[15px] font-extrabold flex items-center justify-center gap-2 active:scale-[.98]"><MessageCircle className="w-5 h-5" /> WhatsApp</button>
+            <button onClick={() => { if (file) { downloadFile(file); setNote('Imagem salva. Poste no seu status!'); } }} disabled={!file} className="h-12 rounded-2xl bg-zinc-100 text-[15px] font-bold flex items-center justify-center gap-2 active:bg-zinc-200 disabled:opacity-50"><Download className="w-5 h-5" /> Salvar</button>
+          </div>
+          {note && <p className="text-[14px] font-semibold text-emerald-700 mt-2" role="status">{note}</p>}
+          <button onClick={() => start()} className="mt-3 w-full h-14 rounded-2xl bg-[#0B1F4D] text-white text-[17px] font-extrabold flex items-center justify-center gap-2 active:scale-[.98]"><RotateCcw className="w-5 h-5" /> Jogar de novo</button>
+          <button onClick={() => { track('cta_conta', { lacos: run.lacos, surface }, hood); window.location.href = `${window.location.origin}${import.meta.env.BASE_URL}?r=jogo`; }} className="mt-2 w-full min-h-[56px] rounded-2xl bg-amber-400 text-[#0B1F4D] text-[16px] font-extrabold flex flex-col items-center justify-center leading-tight active:scale-[.98]"><span>Criar minha conta grátis</span><span className="text-[12px] font-bold opacity-80">guarda seus laços e seu bairro na tabela</span></button>
+
+          {first.length < 2 && (
+            <div className="mt-4 text-left rounded-2xl bg-zinc-50 ring-1 ring-zinc-200 p-3">
+              <label htmlFor="g-name" className="block text-[12px] font-extrabold uppercase tracking-wider text-zinc-500 mb-1.5">Seu nome na tabela (opcional)</label>
+              <input id="g-name" value={name} onChange={(e) => saveName(e.target.value)} onBlur={commitName} maxLength={24} placeholder="Como te chamam?" autoComplete="given-name" className="w-full h-12 px-4 rounded-xl bg-white ring-1 ring-zinc-200 outline-none text-[16px] font-bold focus:ring-2 focus:ring-blue-600" />
+            </div>
+          )}
+          <div className="mt-4 text-left"><CopaBoard mine={hood} tick={tick} /></div>
+          {mine < 0 && table && <p className="text-[12px] text-zinc-400 text-center mt-2">Sua posição aparece quando a tabela atualizar.</p>}
+
+          <div className="mt-4 rounded-2xl bg-zinc-50 ring-1 ring-zinc-200 p-3 text-left">
+            <p className="text-[14px] font-extrabold">Versão beta: me ajuda a melhorar</p>
+            {!fb.open && !fb.sent && <button onClick={() => setFb({ ...fb, open: true })} className="mt-2 h-11 px-4 rounded-xl bg-white ring-1 ring-zinc-300 text-[14px] font-extrabold">Dar minha opinião</button>}
+            {fb.sent && <p className="mt-1 text-[14px] font-bold text-emerald-700">Valeu! Sua opinião chegou.</p>}
+            {fb.open && !fb.sent && (
+              <div className="mt-2">
+                <div className="flex gap-1.5">{[1, 2, 3, 4, 5].map((n) => <button key={n} onClick={() => setFb({ ...fb, rating: n })} aria-label={`${n} de 5`} className={`w-11 h-11 rounded-xl text-[22px] ${fb.rating >= n ? 'bg-amber-100 ring-2 ring-amber-400' : 'bg-white ring-1 ring-zinc-200 grayscale'}`}>⭐</button>)}</div>
+                <textarea value={fb.text} onChange={(e) => setFb({ ...fb, text: e.target.value })} maxLength={400} rows={3} placeholder="O que você gostou? O que não entendeu? O que faltou?" className="mt-2 w-full p-3 rounded-xl bg-white ring-1 ring-zinc-200 outline-none text-[15px] font-semibold focus:ring-2 focus:ring-blue-600" />
+                <button onClick={() => { void sendFeedback(fb.rating, fb.text, `laco-${run.engine}-${run.lacos}`); setFb({ ...fb, sent: true, open: false }); }} disabled={!fb.rating && !fb.text.trim()} className="mt-2 h-11 px-5 rounded-xl bg-blue-600 text-white text-[14px] font-extrabold disabled:opacity-50">Enviar</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {exit && (
+        <div className="fixed inset-0 z-[120] bg-black/50 flex items-end justify-center" role="dialog" aria-label="Antes de sair">
+          <div className="w-full max-w-md bg-white rounded-t-[28px] p-6 animate-pop" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 20px)' }}>
+            <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-blue-600">Antes de sair</p>
+            <h3 className="text-[26px] leading-tight font-extrabold text-[#0B1F4D] mt-1">{pos > 1 ? `O ${hood} tá em ${pos}º.` : `O ${hood} precisa de você.`}<br />Chama a turma!</h3>
+            <p className="text-[15px] text-zinc-600 mt-2 leading-snug">Um toque e o convite vai com a imagem do jogo. Cada amigo que laça sobe o seu bairro.</p>
+            <button onClick={async () => { setExit(false); await share(); }} className="mt-4 w-full h-14 rounded-2xl bg-blue-600 text-white text-[17px] font-extrabold flex items-center justify-center gap-2"><Share2 className="w-5 h-5" /> Mandar pros amigos</button>
+            <button onClick={() => { setExit(false); onClose(); }} className="mt-2 w-full h-12 rounded-2xl text-[15px] font-bold text-zinc-500">Sair mesmo assim</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

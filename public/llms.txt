@@ -1,0 +1,15 @@
+# Sobradinho Online
+
+> App gratuito da cidade de Sobradinho, Bahia (Brasil). Reúne o que está acontecendo, quem presta serviço, classificados, achados e perdidos, vagas, telefones úteis e consultas populares.
+
+Endereço: https://sobradinho.pages.dev/
+Idioma: português do Brasil
+Custo: grátis
+
+## O que o app oferece
+- Pergunta do dia e consulta popular: moradores votam e veem o resultado da cidade.
+- Agenda de eventos, festas e forró.
+- Serviços e classificados com contato direto por WhatsApp.
+- Achados e perdidos, vagas e bicos.
+- Telefones úteis da cidade.
+- Teste "Que tipo de sobradinhense é você?" (https://sobradinho.pages.dev/?q=1).

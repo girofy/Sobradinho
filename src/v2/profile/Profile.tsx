@@ -1,8 +1,10 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Camera, Check, Link2, MapPin, Settings as Gear, Share2, X } from 'lucide-react';
 import { slugHandle, useStore } from '../store';
+import { useAuth } from '../auth';
+import { HANDLE_HINT, useHandleCheck } from '../useHandle';
 import { useNav } from '../nav';
-import { HOODS, HOUSE } from '../data';
+import { HOODS } from '../data';
 import { Avatar, Empty, Photo, Screen, Verified, fileToDataUrl, haptic, shareWithCode } from '../ui';
 import { PostCard } from '../home/PostCard';
 import { Seal } from '../../components/ui/Seals';
@@ -145,8 +147,9 @@ export const EditProfile: React.FC = () => {
   const coverRef = useRef<HTMLInputElement>(null);
   const avatarRef = useRef<HTMLInputElement>(null);
   const handle = slugHandle(f.handle);
-  const taken = useMemo(() => handle !== slugHandle(state.me.handle) && HOUSE.some((h) => slugHandle(h.handle) === handle), [handle, state.me.handle]);
-  const handleOk = handle.length >= 3 && !taken;
+  const { session } = useAuth();
+  const hs = useHandleCheck(handle, state.me.handle, session?.user.id ?? '');
+  const handleOk = hs === 'free';
   const ok = f.name.trim().length >= 2 && handleOk;
   const field = 'w-full h-14 px-4 rounded-2xl bg-zinc-100 outline-none text-[16px] focus:ring-2 focus:ring-blue-600';
   const label = 'block text-[13px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5 mt-5';
@@ -187,10 +190,10 @@ export const EditProfile: React.FC = () => {
         <div className={`${field} flex items-center gap-1`}>
           <span className="text-zinc-400 font-bold">@</span>
           <input className="flex-1 bg-transparent outline-none" value={f.handle} maxLength={24} autoCapitalize="none" autoCorrect="off" onChange={(e) => setF({ ...f, handle: slugHandle(e.target.value) })} />
-          {handle.length >= 3 && (handleOk ? <Check className="w-5 h-5 text-emerald-600" /> : <X className="w-5 h-5 text-red-500" />)}
+          {(hs === 'free' || hs === 'taken' || hs === 'house') && (handleOk ? <Check className="w-5 h-5 text-emerald-600" /> : <X className="w-5 h-5 text-red-500" />)}
         </div>
         <p className={`text-[13px] mt-1.5 ${handleOk ? 'text-zinc-400' : 'text-red-600'}`}>
-          {taken ? 'Esse @ já é de uma conta da equipe.' : handle.length < 3 ? 'Mínimo de 3 letras. Use letras, números, ponto e _.' : 'Letras minúsculas, números, ponto e _. Com o login, o app confere se está livre.'}
+          {HANDLE_HINT[hs]}
         </p>
 
         <label className={label}>Bio</label>

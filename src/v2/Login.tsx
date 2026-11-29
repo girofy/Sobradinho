@@ -1,8 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Mail } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Logo, Photo, haptic } from './ui';
-import { FOUNDER_LIMIT, readGrowth } from '../lib/growth';
+import { readGrowth } from '../lib/growth';
+import { api } from './remote';
+import { Quiz } from './quiz/Quiz';
+import { clearQuizFlag, wantsQuiz } from './quiz/quiz';
+import { GuestDailyQuestion } from './home/Poll';
+import { hasOpenPost } from './viral';
+import { readArrival } from './track';
+import { ForroHook, type FriendPass } from './forro/ForroHook';
+import { CopaHook, type FriendGame } from './copa/CopaHook';
+import { TYPES, type TypeKey } from './quiz/quiz';
 
 const GoogleG: React.FC = () => (
   <svg viewBox="0 0 48 48" className="w-6 h-6" aria-hidden="true">
@@ -23,6 +32,28 @@ export const Login: React.FC = () => {
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [quiz, setQuiz] = useState(() => wantsQuiz());
+  const [members, setMembers] = useState<number | null>(null);
+  const arrival = useMemo(() => readArrival(), []);
+  const pl = arrival?.payload ?? null;
+  const friendPass: FriendPass | null = pl?.t === 'pass' ? pl : null;
+  const friendQuiz = pl?.t === 'quiz' && pl.k in TYPES ? { n: pl.n, k: pl.k as TypeKey } : null;
+  const friendVote = pl?.t === 'vote' ? pl : null;
+  const friendGame: FriendGame | null = pl?.t === 'laco' ? pl : null;
+  const goEnter = () => window.setTimeout(() => document.getElementById('entrar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+  useEffect(() => { if (quiz) clearQuizFlag(); }, [quiz]);
+  useEffect(() => { api.memberCount().then(setMembers).catch(() => {}); }, []);
+
+  // Se o Supabase/Google devolveu erro na URL (?error=...), mostra o motivo em vez de falhar calado.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const h = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const code = q.get('error_code') || h.get('error_code') || q.get('error') || h.get('error');
+    const desc = q.get('error_description') || h.get('error_description');
+    if (!code) return;
+    setMsg(`Não deu pra entrar com o Google (${[code, desc].filter(Boolean).join(': ')}).`);
+    window.history.replaceState({}, '', window.location.pathname);
+  }, []);
 
   const google = async () => {
     haptic('pop'); setBusy(true); setMsg('');
@@ -48,6 +79,29 @@ export const Login: React.FC = () => {
     } finally { setBusy(false); }
   };
 
+  // Quem chegou por um link vê primeiro o que recebeu; o resto vem depois.
+  const blocks: Record<'pass' | 'quiz' | 'vote' | 'game', React.ReactNode> = {
+    game: <CopaHook surface="login" friend={friendGame} autoOpen={!!friendGame} />,
+    pass: <ForroHook surface="login" friend={friendPass} autoOpen={!!friendPass} onSignup={goEnter} />,
+    quiz: (
+      <>
+        {friendQuiz && (
+          <div className="rounded-2xl bg-violet-50 ring-1 ring-violet-200 p-4 animate-pop">
+            <p className="text-[12px] font-extrabold uppercase tracking-wider text-violet-700">{friendQuiz.n || 'Um vizinho'} te desafiou</p>
+            <p className="text-[19px] font-extrabold leading-tight mt-1">{friendQuiz.n || 'Ele'} saiu {TYPES[friendQuiz.k].emoji} {TYPES[friendQuiz.k].title}. Duvido você sair igual.</p>
+          </div>
+        )}
+        <button onClick={() => { haptic('pop'); setQuiz(true); }} className="w-full rounded-2xl bg-blue-600 p-4 text-left active:scale-[.98] transition-transform">
+          <span className="block text-[12px] font-extrabold uppercase tracking-wider text-white/85">1 minuto · sem cadastro</span>
+          <span className="block text-[19px] font-extrabold text-white leading-tight mt-0.5">Que tipo de sobradinhense é você?</span>
+        </button>
+      </>
+    ),
+    vote: <GuestDailyQuestion onEnter={() => document.getElementById('entrar')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} friend={friendVote} />,
+  };
+  const lead = friendGame ? 'game' : friendPass ? 'pass' : friendQuiz ? 'quiz' : friendVote ? 'vote' : 'game';
+  const order = [lead, ...(['game', 'pass', 'vote', 'quiz'] as const).filter((k) => k !== lead)] as ('pass' | 'quiz' | 'vote' | 'game')[];
+
   const input = 'w-full h-14 px-4 rounded-2xl bg-zinc-100 outline-none text-[17px] font-semibold focus:ring-2 focus:ring-blue-600';
 
   return (
@@ -57,9 +111,15 @@ export const Login: React.FC = () => {
         <span className="absolute left-5 -bottom-8 w-16 h-16 rounded-[20px] overflow-hidden shadow-xl ring-4 ring-white"><Logo /></span>
       </div>
       <div className="px-6 pt-12 flex-1 flex flex-col">
-        {g.referredBy && <p className="self-start mb-3 h-8 px-3 rounded-full bg-blue-50 text-blue-700 text-[13px] font-bold flex items-center">Você foi convidado pelo código {g.referredBy}</p>}
+        {hasOpenPost()
+          ? <p className="self-start mb-3 min-h-8 py-1 px-3 rounded-full bg-orange-50 text-orange-700 text-[13px] font-bold flex items-center">Te mandaram um post da cidade. Entra que ele abre na hora.</p>
+          : g.referredBy && <p className="self-start mb-3 h-8 px-3 rounded-full bg-blue-50 text-blue-700 text-[13px] font-bold flex items-center">Um vizinho te chamou pra cá</p>}
         <h1 className="text-[34px] leading-[1.05] font-extrabold tracking-tight">Sobradinho,<br />num lugar só.</h1>
-        <p className="text-[16px] text-zinc-600 mt-2 leading-snug">Os {FOUNDER_LIMIT} primeiros viram Fundadores, e o número fica pra sempre no perfil.</p>
+        <p className="text-[16px] text-zinc-600 mt-2 leading-snug">
+          {members !== null && members >= 10
+            ? <>Já são <b className="text-zinc-900">{members} sobradinhenses</b> por aqui. Vota aí embaixo e vê o que a cidade pensa.</>
+            : <>Vota aí embaixo e vê na hora o que a cidade pensa. Leva 2 segundos.</>}
+        </p>
 
         {inAppBrowser && (
           <p className="mt-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-3 text-[14px] leading-snug text-amber-900">
@@ -70,7 +130,8 @@ export const Login: React.FC = () => {
         <div className="mt-6 space-y-3">
           {mode === 'start' && (
             <>
-              <button onClick={google} disabled={busy} className="w-full h-14 rounded-2xl bg-white ring-1 ring-zinc-300 shadow-sm text-[17px] font-extrabold flex items-center justify-center gap-3 active:scale-[.98] transition-transform disabled:opacity-60">
+              {order.map((k) => <React.Fragment key={k}>{blocks[k]}</React.Fragment>)}
+              <button id="entrar" onClick={google} disabled={busy} className="w-full h-14 rounded-2xl bg-white ring-1 ring-zinc-300 shadow-sm text-[17px] font-extrabold flex items-center justify-center gap-3 active:scale-[.98] transition-transform disabled:opacity-60">
                 <GoogleG /> Entrar com Google
               </button>
               <button onClick={() => { haptic(); setMode('up'); }} className="w-full h-12 rounded-2xl text-[15px] font-bold text-zinc-600 flex items-center justify-center gap-2 active:bg-zinc-50"><Mail className="w-5 h-5" /> Entrar com e-mail</button>
@@ -93,6 +154,7 @@ export const Login: React.FC = () => {
         <div className="flex-1" />
         <p className="text-[12px] text-zinc-400 text-center leading-snug pt-6">Ao entrar você concorda com os Termos de uso e a Política de privacidade, que ficam em Perfil &gt; Configurações.</p>
       </div>
+      {quiz && <Quiz closeLabel="Entrar na cidade" friend={friendQuiz} onClose={() => setQuiz(false)} />}
     </div>
   );
 };

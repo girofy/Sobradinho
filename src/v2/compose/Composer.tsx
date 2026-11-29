@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { useNav } from '../nav';
 import { HOODS } from '../data';
 import { Avatar, fileToDataUrl, haptic } from '../ui';
+import { celebrate } from '../celebrate';
 
 type Mode = 'texto' | 'foto' | 'enquete';
 
@@ -43,6 +44,7 @@ export const Composer: React.FC = () => {
   const publish = () => {
     if (!valid) return;
     haptic('success');
+    celebrate('small');
     actions.publish(
       mode === 'enquete'
         ? { kind: 'poll', text: text.trim(), hood, poll: { question: text.trim(), unlockAt: 20, options: filled.map((t, i) => ({ id: `o${i}`, text: t.trim(), votes: 0 })) } }

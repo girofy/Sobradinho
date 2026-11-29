@@ -7,6 +7,11 @@ import { Avatar, Logo, Photo, haptic } from '../ui';
 import { DailyQuestion } from './Poll';
 import { PostCard } from './PostCard';
 import { FEATURED_EVENT } from '../../data/event';
+import { InstallCard } from '../install';
+import { QuizCard } from '../quiz/Quiz';
+import { ForroHook } from '../forro/ForroHook';
+import { CopaHook } from '../copa/CopaHook';
+import { inviteCodeFor } from '../../lib/growth';
 
 export const Wordmark: React.FC = () => (
   <span className="flex items-center gap-2">
@@ -67,10 +72,14 @@ const Stories: React.FC = () => {
 export const Home: React.FC = () => {
   const posts = useVisiblePosts();
   const { openComposer } = useNav();
+  const { me } = useStore();
   return (
     <div>
       <TopBar />
       <Stories />
+      <div className="mx-3 mt-3 space-y-3 empty:hidden"><ForroHook name={me.name} hood={me.hood} code={inviteCodeFor(me.name)} surface="home" /><CopaHook name={me.name} hood={me.hood} code={inviteCodeFor(me.name)} surface="home" /></div>
+      <QuizCard />
+      <InstallCard />
       <DailyQuestion />
       <div className="h-3" />
       {posts.map((p) => <PostCard key={p.id} post={p} />)}

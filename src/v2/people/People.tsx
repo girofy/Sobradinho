@@ -33,7 +33,7 @@ export const InviteHero: React.FC = () => {
           haptic('pop');
           let file: File | undefined;
           try { file = await inviteCard({ name: me.name, founderNumber: g.founderNumber, verified: g.invited >= VERIFIED_AT, code }); } catch { file = undefined; }
-          const ok = await shareWithCode(me.name, `Tô no Sobradinho Online, o app da nossa cidade. Os ${FOUNDER_LIMIT} primeiros viram Fundadores.`, say, file);
+          const ok = await shareWithCode(me.name, 'Vê o que Sobradinho tá votando hoje. Quero ver se você concorda comigo:', say, file);
           if (!ok && file) { downloadFile(file); say('Imagem salva. Poste no seu status!'); }
         }} className="h-14 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-400 text-zinc-950 font-extrabold text-[17px] flex items-center justify-center gap-2"><Share2 className="w-5 h-5" /> Chamar no WhatsApp</button>
         <button onClick={() => setHow(true)} className="h-14 px-4 rounded-2xl bg-white/10 font-bold">Como?</button>

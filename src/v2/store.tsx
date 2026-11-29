@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Author, Comment, Listing, Me, Post, Prefs, Reaction, State } from './types';
-import { DEFAULT_PREFS, HOUSE } from './data';
+import { DEFAULT_PREFS, HOUSE, todayKey } from './data';
+import { clearPendingDaily, readPendingDaily } from './viral';
 import { supabase } from '../lib/supabase';
 import { growthCache } from '../lib/growth';
 import { api, loadRemote } from './remote';
@@ -97,6 +98,15 @@ function useStoreValue(userId: string) {
     (async () => {
       const d = await refresh(false);
       if (!d) return;
+      // Voto dado na tela de entrada (antes da conta): entra agora, se ainda for o mesmo dia.
+      const pend = readPendingDaily();
+      if (pend) {
+        clearPendingDaily();
+        if (pend.day === todayKey() && !d.daily[pend.day]) {
+          setState((s) => ({ ...s, daily: { ...s.daily, [pend.day]: pend.option } }));
+          api.voteDaily(userId, pend.day, pend.option).catch(() => {});
+        }
+      }
       try {
         const code = localStorage.getItem('sobradinho_referred_by_v1');
         if (code && !d.invitedBy && d.growth.invited === 0 && !localStorage.getItem('so_ref_done_' + userId)) {
