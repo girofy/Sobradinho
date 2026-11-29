@@ -23,5 +23,8 @@ Este arquivo existe porque cada sessão do Claude começa sem memória. Leia ist
 5. Apagar `sobradinho-online.pages.dev` só depois de checar tráfego e com confirmação do dono.
 6. CTA dos Reels: comentários estão zerados; pedir resposta de uma palavra/número.
 
+## Roteiros
+Textos exatos dos Reels, números e regras do que funcionou: ver `ROTEIROS.md`. Leia antes de escrever novo roteiro.
+
 ## Preferências do dono
 Português direto, coloquial (nordestino, "tu", "oxe" nos áudios), sem travessão, sem papo motivacional, no máximo 1 pergunta. Áudio dos Reels (ElevenLabs): SEM tags de pausa ou sussurro, voz firme, ~20 a 40 s, primeira palavra "Sobradinho". Dizer com honestidade o que não foi testado.
