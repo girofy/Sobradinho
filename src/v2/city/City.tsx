@@ -4,11 +4,17 @@ import { useStore, timeAgo } from '../store';
 import { useNav } from '../nav';
 import { CLASSIFIED_CATEGORIES, HOODS, SERVICE_CATEGORIES, UTILITY } from '../data';
 import { Empty, Photo, Screen, fileToDataUrl, haptic, shareWithCode } from '../ui';
+import { celebrate } from '../celebrate';
 import { TopBar } from '../home/Home';
 import { DailyQuestion, PollView } from '../home/Poll';
 import { EventArt } from '../../components/EventPoster';
 import { FEATURED_EVENT, countdownLabel, eventRange } from '../../data/event';
 import { Sheet } from '../../components/ui/Sheet';
+import { ForroHook } from '../forro/ForroHook';
+import { HoodBoard } from '../forro/HoodBoard';
+import { CopaHook } from '../copa/CopaHook';
+import { CopaBoard } from '../copa/CopaBoard';
+import { inviteCodeFor } from '../../lib/growth';
 import type { Listing } from '../types';
 
 const TILES = [
@@ -85,7 +91,7 @@ const ListingForm: React.FC<{ kind: Listing['kind']; open: boolean; onClose: () 
         <textarea className="w-full px-4 py-3 rounded-2xl bg-zinc-100 outline-none text-[16px] focus:ring-2 focus:ring-blue-600" rows={3} placeholder="Detalhes" value={f.description} maxLength={400} onChange={(e) => setF({ ...f, description: e.target.value })} />
         <select className={field} value={f.hood} onChange={(e) => setF({ ...f, hood: e.target.value })}>{HOODS.map((h) => <option key={h}>{h}</option>)}</select>
         <input className={field} inputMode="tel" placeholder="WhatsApp com DDD" value={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} />
-        <button disabled={!ok} onClick={() => { haptic('success'); actions.addListing({ kind, ...f, title: f.title.trim(), price: f.price.trim() || 'A combinar' }); if (!state.me.whatsapp) actions.updateMe({ whatsapp: f.whatsapp }); onClose(); }}
+        <button disabled={!ok} onClick={() => { haptic('success'); celebrate('big'); actions.addListing({ kind, ...f, title: f.title.trim(), price: f.price.trim() || 'A combinar' }); if (!state.me.whatsapp) actions.updateMe({ whatsapp: f.whatsapp }); onClose(); }}
           className="w-full h-14 rounded-2xl bg-blue-600 text-white font-extrabold text-[17px] disabled:bg-zinc-200 disabled:text-zinc-400">Publicar grátis</button>
         {!ok && f.title && <p className="text-[13px] text-zinc-500 text-center">Coloque um WhatsApp com DDD pra pessoa falar com você.</p>}
       </div>
@@ -290,8 +296,11 @@ export const EventScreen: React.FC = () => {
         </div>
         <p className="px-2 pt-3 text-[16px] text-zinc-700 leading-snug">{FEATURED_EVENT.tagline}{FEATURED_EVENT.place ? ` Local: ${FEATURED_EVENT.place}.` : ''}</p>
         <p className="px-2 pt-1 text-[12px] text-zinc-400">{FEATURED_EVENT.credit}</p>
-        <div className="mx-2 mt-4 rounded-2xl bg-orange-50 p-4 text-[15px] text-zinc-700">
-          Cada amigo que entra pelo seu código conta no ranking de convites e te aproxima do selo Verificado.
+        <div className="mx-2 mt-4 space-y-3">
+          <ForroHook name={me.name} hood={me.hood} code={inviteCodeFor(me.name)} surface="evento" />
+          <HoodBoard mine={me.hood} />
+          <CopaHook name={me.name} hood={me.hood} code={inviteCodeFor(me.name)} surface="evento" />
+          <CopaBoard mine={me.hood} />
         </div>
       </div>
     </Screen>

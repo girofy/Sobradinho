@@ -12,6 +12,14 @@ import { Notifications, People, SearchScreen, UserScreen } from './people/People
 import { Profile, EditProfile } from './profile/Profile';
 import { Settings, SettingsSection } from './profile/Settings';
 import { captureReferral } from '../lib/growth';
+import { captureQuizFlag } from './quiz/quiz';
+import { captureOpenPost, takeOpenPost } from './viral';
+import { captureArrival, trackJoinOnce, trackOpen } from './track';
+import { Painel } from './Painel';
+import { Telao } from './copa/Telao';
+const Barragem3D = React.lazy(() => import('./barragem/Barragem3D'));
+const Laco3D = React.lazy(() => import('./laco/Laco3D'));
+const GameSheetL = React.lazy(() => import('./copa/GameSheet').then((m) => ({ default: m.GameSheet })));
 import { Onboarding } from './Onboarding';
 import { AuthProvider, useAuth } from './auth';
 import { Login } from './Login';
@@ -84,12 +92,21 @@ const Toast: React.FC = () => {
 };
 
 const Shell: React.FC = () => {
-  const { tab, stack } = useNav();
-  const { say, state } = useStore();
+  const { tab, stack, push } = useNav();
+  const { say, state, me } = useStore();
+  useEffect(() => { if (state.onboarded) trackJoinOnce(me.hood); }, [state.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Link de post recebido no WhatsApp: abre o post assim que a pessoa está dentro (inclusive logo após o cadastro).
+  useEffect(() => {
+    if (!state.onboarded) return;
+    const id = takeOpenPost();
+    if (id) push({ s: 'post', id });
+  }, [state.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const code = captureReferral();
-    if (code && state.onboarded) say(`Você entrou pelo convite ${code}. Bem-vindo!`);
+    if (code && state.onboarded) say('Bem-vindo! Um vizinho te chamou pra cá.');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // No cadastro mostramos só ele: nada do app (nem a barra de baixo) aparece por trás.
+  if (!state.onboarded) return <div className="min-h-screen bg-white max-w-md mx-auto relative"><Onboarding /><Toast /></div>;
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto relative">
       <main style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)' }}>
@@ -101,13 +118,19 @@ const Shell: React.FC = () => {
       <BottomNav />
       {stack.map((r, i) => <RouteView key={i} r={r} />)}
       <Composer />
-      {!state.onboarded && <Onboarding />}
       <Toast />
     </div>
   );
 };
 
+captureArrival(); // guarda ?x= (cartão que chegou no link) e ?r= (quem mandou)
 captureReferral(); // guarda ?c=CODIGO antes de qualquer tela
+captureQuizFlag(); // ?q=1 abre o teste de personalidade
+captureOpenPost(); // ?p=ID abre o post que a pessoa recebeu
+const PAINEL = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('painel');
+const BARRAGEM = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('barragem');
+const TELAO = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('copa');
+if (!PAINEL && !TELAO && (!BARRAGEM || (new URLSearchParams(window.location.search).get('barragem') === 'laco' && !/[?&](bot|debug|skip)\b/.test(window.location.search)))) trackOpen(); // 1 abertura por visita (inclui quem chega direto no jogo)
 
 const Splash: React.FC<{ error?: boolean; onRetry?: () => void }> = ({ error, onRetry }) => (
   <div className="min-h-screen max-w-md mx-auto flex flex-col items-center justify-center gap-5 bg-white px-8 text-center">
@@ -137,6 +160,10 @@ const Gate: React.FC = () => {
 };
 
 export default function AppV2() {
+  if (PAINEL) return <Painel />;
+  if (TELAO) return <Telao />;
+  if (BARRAGEM && new URLSearchParams(window.location.search).get('barragem') === 'laco') { const q = new URLSearchParams(window.location.search); if (!q.has('bot') && !q.has('debug') && !q.has('skip')) return <React.Suspense fallback={<div className="p-8">Carregando…</div>}><GameSheetL surface="link" onClose={() => { window.location.href = 'https://sobradinho.girofy.site/'; }} /></React.Suspense>; return <React.Suspense fallback={<div className="p-8">Carregando…</div>}><Laco3D onDone={(r) => { (window as unknown as { __end: unknown }).__end = r; }} onExit={() => { window.location.search = ''; }} bot={q.has('bot')} debug={q.has('debug')} skipIntro={q.has('skip')} /></React.Suspense>; }
+  if (BARRAGEM) { const q = new URLSearchParams(window.location.search); return <React.Suspense fallback={<div className="p-8">Carregando…</div>}><Barragem3D onDone={(r) => { (window as unknown as { __end: unknown }).__end = r; }} onExit={() => { window.location.search = ''; }} bot={q.has('bot')} debug={q.has('debug')} quality={q.get('q') === 'low' ? 'low' : 'high'} /></React.Suspense>; }
   return (
     <AuthProvider>
       <Gate />

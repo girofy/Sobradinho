@@ -65,16 +65,29 @@ export function seedPosts(now: number): Post[] {
 // Mistura de "Treta do dia" (opinião forte, gera debate e compartilhamento) com consulta popular (dado pra prefeitura).
 // Regra: polêmica sobre gosto e cidade, nunca sobre pessoa, religião, cor ou partido.
 export const DAILY_QUESTIONS: { q: string; options: string[]; kicker: string }[] = [
-  { kicker: 'Treta do dia', q: 'O pôr do sol de Sobradinho é o mais bonito do Velho Chico. Petrolina e Juazeiro que lutem.', options: ['Concordo demais', 'Petrolina ganha', 'Juazeiro ganha', 'Empate técnico'] },
-  { kicker: 'Consulta popular', q: 'O que mais falta em Sobradinho hoje?', options: ['Lazer pra juventude', 'Emprego', 'Saúde', 'Evento todo mês'] },
   { kicker: 'Treta do dia', q: 'Espetinho sem farofa não é espetinho.', options: ['Verdade absoluta', 'Farofa é opcional', 'Vinagrete é que manda', 'Nem como espetinho'] },
-  { kicker: 'Forró do Vaqueiro', q: 'O FDV26 vai ser o melhor de todos os tempos?', options: ['Vai ser histórico', 'Igual aos outros', 'Os antigos eram melhores', 'Nunca fui, vou estrear'] },
+  { kicker: 'Consulta popular', q: 'O que mais falta em Sobradinho hoje?', options: ['Lazer pra juventude', 'Emprego', 'Saúde', 'Evento todo mês'] },
+  { kicker: 'Resolve', q: 'Qual serviço você mais precisa e nunca acha quem faça?', options: ['Eletricista', 'Mecânico', 'Diarista', 'Frete'] },
   { kicker: 'Treta do dia', q: 'Quem nunca tomou banho no lago não é sobradinhense de verdade.', options: ['Verdade', 'Exagero', 'Tenho medo do lago', 'Prefiro piscina'] },
+  { kicker: 'E se...', q: 'Se faltar luz por 3 dias, o que você faz primeiro?', options: ['Compro água e comida', 'Carrego tudo que der', 'Chamo os vizinhos', 'Durmo e deixo rolar'] },
+  { kicker: 'Treta do dia', q: 'Domingo sem churrasco não é domingo.', options: ['Verdade', 'Depende do bolso', 'Domingo é de descansar', 'Prefiro peixe do lago'] },
+  { kicker: 'Consulta popular', q: 'Como você fica sabendo do que acontece na cidade?', options: ['Grupo de WhatsApp', 'Instagram', 'Rádio', 'Boca a boca'] },
+  { kicker: 'Treta do dia', q: 'Bom dia com imagem de flor no grupo: você manda ou ignora?', options: ['Mando sempre', 'Ignoro', 'Só pra família', 'Saio do grupo'] },
+  { kicker: 'Consulta popular', q: 'Emprego em Sobradinho: como está?', options: ['Difícil demais', 'Só com indicação', 'Depende da área', 'Tem, mas paga pouco'] },
+  { kicker: 'Treta do dia', q: 'Ventilador ou ar-condicionado: o que salva do calor?', options: ['Ventilador, sempre', 'Ar-condicionado', 'Banho de lago', 'Sombra e água gelada'] },
+  { kicker: 'Resolve', q: 'Você já comprou ou vendeu algo usado por WhatsApp?', options: ['Já, várias vezes', 'Só comprei', 'Só vendi', 'Tenho medo de golpe'] },
   { kicker: 'Consulta popular', q: 'Se a cidade ganhasse uma coisa amanhã, qual seria?', options: ['Cinema', 'Praça nova', 'Wi-fi grátis na praça', 'Feira cultural'] },
   { kicker: 'Treta do dia', q: 'Pior coisa de Sobradinho: o calor, a falta de lazer ou a fofoca?', options: ['O calor', 'Falta de lazer', 'A fofoca', 'Nada, aqui é perfeito'] },
-  { kicker: 'Treta do dia', q: 'Domingo sem churrasco não é domingo.', options: ['Verdade', 'Depende do bolso', 'Domingo é de descansar', 'Prefiro peixe do lago'] },
+  { kicker: 'Treta do dia', q: 'Cidade pequena, todo mundo se conhece. Isso é...', options: ['Bom', 'Ruim', 'Depende do dia', 'Fofoca garantida'] },
+  { kicker: 'E se...', q: 'Você tem água guardada em casa pra 3 dias?', options: ['Tenho de sobra', 'Mais ou menos', 'Nem pensei nisso', 'Moro com a caixa cheia'] },
   { kicker: 'Treta do dia', q: 'Paredão, vaquejada ou pé de serra: o que mais anima Sobradinho?', options: ['Paredão', 'Vaquejada', 'Forró pé de serra', 'Tudo junto'] },
-  { kicker: 'Consulta popular', q: 'Como você fica sabendo do que acontece na cidade?', options: ['Grupo de WhatsApp', 'Instagram', 'Rádio', 'Boca a boca'] },
+  { kicker: 'Consulta popular', q: 'Você pretende ficar em Sobradinho nos próximos 5 anos?', options: ['Vou ficar', 'Penso em sair', 'Já estou de saída', 'Volto depois'] },
+  { kicker: 'Treta do dia', q: 'Quem manda no grupo do bairro?', options: ['O fofoqueiro', 'O vendedor', 'O do bom dia', 'Eu, claro'] },
+  { kicker: 'Resolve', q: 'Você indicaria hoje um profissional da cidade pra um amigo?', options: ['Indicaria sim', 'Já indiquei', 'Não conheço nenhum', 'Só pagando'] },
+  { kicker: 'Treta do dia', q: 'Melhor hora do dia em Sobradinho:', options: ['Manhã cedo', 'Fim de tarde', 'Noite', 'Madrugada'] },
+  { kicker: 'Consulta popular', q: 'O que você faria com R$ 100 mil na cidade?', options: ['Abrir um negócio', 'Comprar um terreno', 'Investir em estudo', 'Fazer uma festa'] },
+  { kicker: 'Treta do dia', q: 'Almoço de domingo: o que não pode faltar?', options: ['Carne de sol', 'Galinha caipira', 'Feijoada', 'Peixe do lago'] },
+  { kicker: 'E se...', q: 'Sem internet por um dia inteiro, você aguenta?', options: ['Tranquilo', 'Sofro', 'Fico doido', 'Vou pra rua'] },
 ];
 export const DAILY_UNLOCK_AT = 30;
 

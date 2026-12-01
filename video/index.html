@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="./fonts.css">
+<style>
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Bricolage,system-ui,sans-serif;color:#fff}
+canvas{position:absolute;left:0;top:0}
+.ov{position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none}
+#tag{position:absolute;left:54px;top:150px;background:#e11d2e;color:#fff;font-weight:700;font-size:44px;letter-spacing:3px;padding:14px 28px;border-radius:14px;transform-origin:left top;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#timer{position:absolute;right:54px;top:150px;background:rgba(10,14,26,.78);padding:12px 26px;border-radius:14px;font-weight:700;font-size:44px;text-align:center;min-width:150px}
+#timer small{display:block;font-size:24px;letter-spacing:3px;opacity:.75}
+#timer b{font-size:72px;line-height:1;color:#F3B945}
+#count{position:absolute;left:0;right:0;top:300px;text-align:center;font-weight:700;text-shadow:0 6px 30px rgba(0,0,0,.55)}
+#count .n{font-size:210px;line-height:1;letter-spacing:-4px}
+#count .l{font-size:56px;letter-spacing:8px;color:#F3B945;margin-top:-6px}
+#cap{position:absolute;left:0;right:0;top:1360px;text-align:center}
+#cap span.pill{display:inline-block;background:rgba(10,14,26,.78);border-radius:26px;padding:20px 34px;font-weight:700;font-size:66px;line-height:1.1;white-space:nowrap}
+#cap .w{color:#fff}#cap .a{color:#F3B945}
+#big{position:absolute;left:0;right:0;top:330px;text-align:center;font-weight:700;font-size:150px;line-height:.95;letter-spacing:-3px;text-shadow:0 8px 40px rgba(0,0,0,.6);transform-origin:center}
+#big small{display:block;font-size:56px;letter-spacing:6px;color:#FFD257;margin-top:14px;text-shadow:0 3px 14px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.6)}
+#cta{position:absolute;left:60px;right:60px;top:210px;text-align:center;transform-origin:center top}
+#cta .t{font-weight:700;font-size:112px;line-height:.98;text-shadow:0 8px 34px rgba(0,0,0,.65);letter-spacing:-2px}
+#cta .t i{color:#F3B945;font-style:normal}
+#cta .b{margin-top:34px;display:inline-block;background:#F3B945;color:#1a1204;font-weight:700;font-size:62px;padding:18px 40px;border-radius:999px}
+#cta .p{margin-top:22px;font-size:46px;letter-spacing:3px;opacity:.95}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.4) 100%)}
+</style></head><body>
+<div id="stage"><div id="c"></div><div class="ov" id="vig"></div>
+<div class="ov"><div id="tag">SIMULAÇÃO</div><div id="timer"><small>SEGUNDO</small><b id="tn">1</b></div>
+<div id="count"><div class="n" id="cn">0</div><div class="l">BOIS</div></div><div id="big"></div><div id="cta"></div><div id="cap"></div><div id="flash"></div></div></div>
+<script type="module" src="./main.ts"></script></body></html>

@@ -2,10 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import type { Author } from './types';
 import { inviteCodeFor, inviteLink } from '../lib/growth';
+import { track } from './track';
 
 export function haptic(kind: 'tap' | 'pop' | 'success' = 'tap') {
   try {
-    const raw = localStorage.getItem('so_v2_state');
+    const raw = localStorage.getItem('so_v2_local');
     if (raw && JSON.parse(raw).prefs?.haptics === false) return;
     navigator.vibrate?.(kind === 'tap' ? 8 : kind === 'pop' ? 18 : [12, 40, 18]);
   } catch {}
@@ -126,20 +127,25 @@ export const Empty: React.FC<{ art: React.ReactNode; title: string; text: string
 );
 
 /** Compartilha sempre levando o código de convite de quem compartilhou. */
-export async function shareWithCode(myName: string, text: string, say: (m: string) => void, file?: File): Promise<boolean> {
+// O código de convite vai escondido no link. Texto com "entra pelo meu código" tem cara de pirâmide
+// e dá vergonha de mandar no grupo da família; o conteúdo é que tem que puxar o clique.
+export async function shareWithCode(myName: string, text: string, say: (m: string) => void, file?: File, link?: string, surface = 'app'): Promise<boolean> {
   const code = inviteCodeFor(myName);
-  const url = inviteLink(code);
-  const full = `${text}\n\nEntra pelo meu código ${code}:`;
+  const url = link ?? inviteLink(code);
+  const full = text;
   try {
     if (file && navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], text: `${full} ${url}` });
+      track('share', { surface, via: 'native' });
       return true;
     }
     if (navigator.share) {
       await navigator.share({ title: 'Sobradinho Online', text: full, url });
+      track('share', { surface, via: 'native' });
       return true;
     }
     await navigator.clipboard.writeText(`${full} ${url}`);
+    track('share', { surface, via: 'copy' });
     say('Copiado! Cole no WhatsApp ou no status.');
     return true;
   } catch {

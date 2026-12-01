@@ -3,17 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>Sobradinho Online</title>
+    <title>Sobradinho Online | Serviços, vagas, eventos e a voz da cidade</title>
+    <meta name="description" content="O que tá rolando em Sobradinho (BA): agenda, serviços, classificados, achados e perdidos, telefones úteis e a opinião da cidade. Grátis, num lugar só." />
+    <link rel="canonical" href="https://sobradinho.pages.dev/" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="description" content="O que tá rolando, quem resolve, o que vender e o que a cidade quer. De graça." />
-    <meta property="og:title" content="Sobradinho, num lugar só." />
-    <meta property="og:image" content="/img/boas-vindas.jpg" />
-    <meta property="og:description" content="Entre, vote na pergunta do dia e veja o que a cidade pensa." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="geo.region" content="BR-BA" />
+    <meta name="geo.placename" content="Sobradinho, Bahia" />
+    <meta property="og:site_name" content="Sobradinho Online" />
+    <meta property="og:locale" content="pt_BR" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sobradinho.pages.dev/" />
+    <meta property="og:title" content="Sobradinho, num lugar só." />
+    <meta property="og:description" content="Descubra que tipo de sobradinhense você é, veja o que tá rolando e vote na pergunta do dia. De graça." />
+    <meta property="og:image" content="https://sobradinho.pages.dev/img/boas-vindas.jpg" />
+    <meta property="og:image:alt" content="Vista aérea de Sobradinho ao entardecer" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sobradinho Online" />
+    <meta name="twitter:description" content="O que tá rolando, quem resolve, o que vender e o que a cidade quer. De graça." />
+    <meta name="twitter:image" content="https://sobradinho.pages.dev/img/boas-vindas.jpg" />
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@graph":[
+      {"@type":"WebSite","@id":"https://sobradinho.pages.dev/#site","url":"https://sobradinho.pages.dev/","name":"Sobradinho Online","inLanguage":"pt-BR","description":"Agenda, serviços, classificados, achados e perdidos, telefones úteis e a opinião da cidade de Sobradinho (BA)."},
+      {"@type":"WebApplication","name":"Sobradinho Online","url":"https://sobradinho.pages.dev/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Android, iOS, Web","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"areaServed":{"@type":"City","name":"Sobradinho","containedInPlace":{"@type":"State","name":"Bahia","containedInPlace":{"@type":"Country","name":"Brasil"}}}}
+    ]}
+    </script>
     <meta name="theme-color" content="#ffffff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Sobradinho" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,7 +40,23 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet" />
   </head>
   <body class="bg-white text-slate-900 antialiased selection:bg-blue-600 selection:text-white">
-    <div id="root"></div>
+    <div id="root">
+      <main style="font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px">
+        <h1>Sobradinho Online: a cidade num lugar só</h1>
+        <p>App gratuito de Sobradinho, Bahia, para saber o que está acontecendo na cidade, achar quem resolve, comprar, vender e dar opinião.</p>
+        <h2>O que tem no app</h2>
+        <ul>
+          <li><strong>Pergunta do dia e consulta popular:</strong> vote e veja o que a cidade pensa.</li>
+          <li><strong>Agenda:</strong> eventos, festas e forró de Sobradinho.</li>
+          <li><strong>Serviços:</strong> profissionais da cidade, com contato direto por WhatsApp.</li>
+          <li><strong>Classificados:</strong> compre, venda e desapegue.</li>
+          <li><strong>Achados e perdidos e Vagas e bicos:</strong> publique de graça.</li>
+          <li><strong>Telefones úteis:</strong> contatos importantes da cidade.</li>
+          <li><strong>Teste:</strong> descubra que tipo de sobradinhense você é.</li>
+        </ul>
+        <noscript><p>Ative o JavaScript para usar o Sobradinho Online.</p></noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
