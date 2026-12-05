@@ -1,0 +1,20 @@
+{
+  "business": "Sobradinho Online (destaque pago de negócio local, HIPOTESE a testar)",
+  "unit": "negocio-mes em destaque",
+  "price": 49.00,
+  "variable": [
+    {"label": "Taxa de pagamento (Pix/cartao, estimativa ~3%)", "cost": 1.50},
+    {"label": "Atendimento por WhatsApp (tempo do dono, estimativa)", "cost": 0.50}
+  ],
+  "fixed_monthly": [
+    {"label": "Impulsionamento no Instagram, R$ 10/dia (estimativa)", "cost": 300},
+    {"label": "Dominio .com.br (~R$ 42/ano, estimativa)", "cost": 3.5},
+    {"label": "Cloudflare + Supabase (planos gratis hoje)", "cost": 0}
+  ],
+  "startup": [
+    {"label": "Dominio, primeiro ano (estimativa)", "cost": 42}
+  ],
+  "days_per_month": 30,
+  "plan_per_day": 0.5,
+  "ramp_per_day": [0, 0.033, 0.1, 0.167, 0.233, 0.3, 0.367, 0.433, 0.467, 0.5, 0.5, 0.5]
+}
