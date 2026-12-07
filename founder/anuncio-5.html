@@ -1,0 +1,28 @@
+<html><head><link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;width:1080px;height:1350px;background:#0024fd;overflow:hidden;position:relative;color:#fff;text-align:center}
+.art{position:absolute;left:0;top:165px;width:1080px;height:1350px;background:url(anuncio-3-arte.png) center top/1080px auto no-repeat}
+.top{position:absolute;top:44px;left:0;width:100%;display:flex;justify-content:center;align-items:center;gap:16px;font:800 26px 'Bricolage Grotesque';letter-spacing:5px}
+.top img{width:56px;height:56px;border-radius:14px}
+#h{position:absolute;top:122px;left:50px;width:980px;font-family:'Titan One';line-height:.9}
+.l{display:table;margin:0 auto;white-space:nowrap}
+.c{display:inline-block;transform-origin:50% 100%}
+.body{position:absolute;left:0;width:100%;font:600 29px/1.3 'Bricolage Grotesque'}
+.cta{position:absolute;left:50%;transform:translateX(-50%);top:1165px;background:#fff;color:#0024fd;font:800 24px 'Bricolage Grotesque';letter-spacing:1px;padding:14px 26px;border-radius:999px;white-space:nowrap}
+</style></head><body>
+<div class="art"></div>
+<div class="top"><img src="logo.png">SOBRADINHO ONLINE</div>
+<div id="h"></div>
+<div class="body" id="b">Notícias, eventos, lugares e serviços da cidade.<br>Tudo reunido em um só lugar.</div>
+<div class="cta">DESCUBRA O APP →</div>
+<script>
+const V={a:['SOBRADINHO','NA PALMA','DA SUA MÃO.'],b:['SOBRADINHO','CABE NA','SUA MÃO.'],c:['SOBRADINHO','NA PALMA','DA MÃO.']};
+const lines=V[location.hash.slice(1)||'a'];let s=11;const r=()=>(s=(s*9301+49297)%233280)/233280;
+const h=document.getElementById('h');
+lines.forEach(t=>{const d=document.createElement('span');d.className='l';
+[...t].forEach(ch=>{const c=document.createElement('span');c.className='c';c.textContent=ch===' '?' ':ch;
+c.style.transform=`scale(${.95+r()*.08},${.95+r()*.1}) rotate(${(r()-.5)*3}deg)`;d.appendChild(c)});h.appendChild(d)});
+document.fonts.ready.then(()=>{const ls=[...h.querySelectorAll('.l')];let sizes=ls.map(d=>{d.style.fontSize='100px';return 100*980/d.getBoundingClientRect().width*.97});
+const base=sizes[0];ls.forEach((d,i)=>{d.style.fontSize=Math.min(sizes[i],base*1.08)+'px';if(/Ã/.test(d.textContent))d.style.marginTop='22px'});
+document.getElementById('b').style.top=(h.getBoundingClientRect().bottom+18)+'px';document.body.dataset.ok=1});
+</script></body></html>
