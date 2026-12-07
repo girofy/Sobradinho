@@ -1,4 +1,4 @@
-> **Atualização:** o dono decidiu que o anúncio NÃO é vídeo nem tabela de bairros: é uma imagem simples que leva direto ao link do app. Onde este texto fala de vídeo/Campeonato de Laço/tabela, vale só como ideia futura.
+> **Atualização (07/12):** o anúncio é uma imagem simples (anúncio 5) que leva para a página `/sobre`, não direto pro app nem pro link da bio. Link: `https://sobradinho.girofy.site/sobre?r=ads-1`. Onde este texto fala de vídeo, Campeonato de Laço ou tabela, vale só como ideia futura.
 
 # Marketing: anúncio pago para levar Sobradinho ao app
 
@@ -32,7 +32,7 @@ Recomendo a **1**. Hipótese, não validada: rivalidade de bairro move mais gent
 ## O anúncio
 
 - **Objetivo na Meta:** tráfego/cliques no link (não seguidores, não curtidas). Destino: o app.
-- **Link com marcação:** `https://sobradinho.girofy.site/app/?r=ads-app-1`
+- **Link com marcação:** `https://sobradinho.girofy.site/sobre?r=ads-1` (a página grava o `r` na tabela `hits`, coluna `ref`)
 - **Público:** localização Sobradinho (BA). O raio mínimo e o alcance real eu não verifiquei; a cidade é pequena, o público pode ser curto e o anúncio cansar rápido (troque o criativo a cada ~7 dias).
 - **Criativo:** o vídeo "Sobradinho AO VIVO: Campeonato de Laço" (ainda não produzido). Só lançar o anúncio depois dele.
 - **Botão:** "Jogar agora" ou equivalente. Texto do anúncio: "Teu bairro tá em último? Escolhe tua torcida e laça. 1 minuto."
