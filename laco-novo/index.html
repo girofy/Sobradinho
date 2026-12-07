@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Laço do Sobradinho | Seu bairro tá ganhando?</title>
+<meta name="description" content="Laça o boi, defende seu bairro e bate o recorde da cidade. Um boi novo todo dia, de graça.">
+<meta property="og:title" content="Laço do Sobradinho: seu bairro tá ganhando?">
+<meta property="og:description" content="Laça o boi, defende seu bairro e bate o recorde da cidade.">
+<meta property="og:image" content="https://sobradinho.online/img/boas-vindas.jpg">
+<meta name="theme-color" content="#0b1b4d">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--azul:#0b1b4d;--azul2:#1236c7;--sol:#ffb21a;--laranja:#ff6a1a;--creme:#fff4dc;--ok:#3ddc84}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--azul);color:#fff;font-family:'Bricolage Grotesque',system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+canvas{display:block;width:100%;flex:1;min-height:0;touch-action:none}
+.tela{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:22px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(180deg,#0b1b4dee,#12307cf2);overflow-y:auto}
+.tela.on{display:flex}
+h1{font-family:'Titan One',cursive;font-weight:400;margin:0;line-height:.95;letter-spacing:.5px}
+.logo{font-size:64px;color:var(--sol);text-shadow:0 5px 0 #b3590a,0 10px 24px #0008;transform:rotate(-3deg)}
+.sub{opacity:.9;font-size:17px;margin:10px 0 18px;max-width:320px}
+.btn{font-family:'Titan One',cursive;font-size:22px;border:0;border-radius:18px;padding:15px 26px;color:#2a1200;background:linear-gradient(#ffd24a,var(--sol));box-shadow:0 6px 0 #b3590a,0 12px 22px #0006;cursor:pointer;width:100%;max-width:340px;margin:8px 0}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b3590a}
+.btn.sec{background:#ffffff1f;color:#fff;box-shadow:0 5px 0 #0b1b4d99;font-size:18px}
+.btn.zap{background:linear-gradient(#4be08a,#1fb85a);color:#04210f;box-shadow:0 6px 0 #0e6b34}
+input,select{width:100%;max-width:340px;padding:14px;border-radius:14px;border:2px solid #ffffff40;background:#ffffff14;color:#fff;font:700 17px 'Bricolage Grotesque',sans-serif;margin:6px 0;outline:0}
+select option{color:#111}
+input::placeholder{color:#ffffff90}
+.pill{display:inline-block;background:#ffffff1f;border-radius:99px;padding:6px 14px;font-weight:700;font-size:14px;margin:4px}
+.dia{background:linear-gradient(90deg,var(--laranja),var(--sol));color:#2a1200;font-weight:800}
+.big{font-family:'Titan One',cursive;font-size:86px;color:var(--sol);line-height:1;text-shadow:0 5px 0 #b3590a}
+.rank{width:100%;max-width:360px;text-align:left;margin:8px 0}
+.lin{display:flex;align-items:center;gap:10px;background:#ffffff14;border-radius:14px;padding:10px 12px;margin:6px 0;font-weight:700}
+.lin .n{font-family:'Titan One',cursive;color:var(--sol);width:26px}
+.lin .b{flex:1;min-width:0}
+.lin .b small{display:block;font-weight:500;opacity:.8}
+.bar{height:7px;border-radius:9px;background:#ffffff26;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.lin.off{opacity:.78}
+.desafio{background:#ff6a1a;color:#fff;border-radius:14px;padding:10px 14px;font-weight:800;margin-bottom:12px;max-width:340px}
+#hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none;font-family:'Titan One',cursive;font-size:26px;text-shadow:0 3px 0 #0007}
+#dica{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-weight:800;opacity:.9;pointer-events:none;text-shadow:0 2px 6px #000}
+.fechar{margin-top:6px;color:#ffffffb0;font-weight:700;background:none;border:0;font-size:15px;padding:10px}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div id="hud" hidden><span id="hs">0</span><span id="hv"></span></div>
+  <div id="dica" hidden>Toca na frente do boi!</div>
+
+  <section class="tela on" id="t-home">
+    <h1 class="logo">LAÇO</h1>
+    <p class="sub">Um boi novo todo dia. Seu bairro tá ganhando?</p>
+    <div class="desafio" id="desafio" hidden></div>
+    <div id="cad" style="width:100%;display:flex;flex-direction:column;align-items:center">
+      <input id="nome" placeholder="Seu nome" maxlength="24" autocomplete="off">
+      <select id="bairro"></select>
+      <input id="outro" placeholder="Qual é o seu bairro?" maxlength="28" hidden>
+    </div>
+    <button class="btn" id="jogar">JOGAR</button>
+    <button class="btn sec" id="ver-placar">Placar dos bairros</button>
+    <div><span class="pill dia" id="p-dia"></span><span class="pill" id="p-total"></span></div>
+  </section>
+
+  <section class="tela" id="t-fim">
+    <div class="pill" id="f-tit"></div>
+    <div class="big" id="f-score">0</div>
+    <p class="sub" id="f-msg"></p>
+    <div class="rank" id="f-rank"></div>
+    <button class="btn zap" id="b-zap">Desafiar no WhatsApp</button>
+    <button class="btn" id="b-story">Postar nos Stories</button>
+    <button class="btn sec" id="b-de-novo">Jogar de novo</button>
+    <button class="fechar" id="b-placar2">Ver placar dos bairros</button>
+  </section>
+
+  <section class="tela" id="t-placar">
+    <h1 style="font-size:40px;color:var(--sol)">Campeonato dos bairros</h1>
+    <p class="sub" id="pl-sub"></p>
+    <div class="rank" id="pl-lista"></div>
+    <button class="btn" id="pl-zap">Chamar vizinho</button>
+    <button class="fechar" id="pl-voltar">Voltar</button>
+  </section>
+</div>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const API='/laco/api/';
+const BAIRROS=['Centro','Vila São Joaquim','Vila São Francisco','Santana','Beira do Lago','Portelinha','Zona rural'];
+const MIN_BAIRRO=5;
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const dia=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+const DIA=dia();
+const qs=new URLSearchParams(location.search);
+const REF=(qs.get('r')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,16);
+let eu={id:LS('lc_id')||(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()),nome:LS('lc_nome')||'',bairro:LS('lc_bairro')||'',num:+LS('lc_num')||0};
+LS('lc_id',eu.id);
+
+async function api(p,body){
+  try{const r=await fetch(API+p,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});return await r.json()}catch(e){return null}
+}
+const show=id=>{document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('on',t.id===id));$('#hud').hidden=$('#dica').hidden=(id!=='')}
+function tela(id){document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('on',t.id===id));const jogando=id==='';$('#hud').hidden=!jogando;$('#dica').hidden=!jogando}
+
+/* ---------- som ---------- */
+let ac;function som(f,d=.12,t='triangle',v=.12,f2){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;if(f2)o.frequency.linearRampToValueAtTime(f2,ac.currentTime+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+
+/* ---------- aleatório do dia (todo mundo enfrenta os mesmos bois) ---------- */
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+
+/* ---------- jogo ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const W=390,H=700;let sc=1,ox=0;
+function ajusta(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=r.width*d;cv.height=r.height*d;sc=Math.min(cv.width/W,cv.height/H);ox=(cv.width-W*sc)/2}
+addEventListener('resize',ajusta);ajusta();
+const LANES=[250,345,440];
+let G=null;
+function novo(){
+  const rnd=mulberry(hash('boi'+DIA));
+  G={rnd,t:0,score:0,catches:0,vidas:3,combo:0,maxCombo:0,i:0,boi:null,espera:.6,laco:null,rec:0,parts:[],pops:[],shake:0,fim:false,golpes:0};
+}
+function criaBoi(){
+  const r=G.rnd,i=G.i++;
+  const dir=r()<.5?1:-1,lane=LANES[(r()*3)|0];
+  const dourado=i>0&&i%7===6;
+  const rapido=!dourado&&i>=3&&r()<.28;
+  const zig=i>=6&&r()<.35;
+  const v=Math.min(125+i*7,300)*(rapido?1.45:1)*(dourado?1.25:1);
+  G.boi={x:dir>0?-60:W+60,y:lane,y0:lane,dir,v,dourado,rapido,zig,ph:r()*6,vivo:true,preso:false,tp:0,pega:0};
+  G.espera=.5+r()*.7;
+}
+function ponto(e){const r=cv.getBoundingClientRect(),d=cv.width/r.width;return{x:((e.clientX-r.left)*d-ox)/sc,y:((e.clientY-r.top)*d)/sc}}
+cv.addEventListener('pointerdown',e=>{
+  if(!G||G.fim)return;if(ac&&ac.state==='suspended')ac.resume();
+  if(G.laco||G.rec>0)return;
+  const p=ponto(e);G.laco={x0:W/2,y0:610,x1:Math.max(30,Math.min(W-30,p.x)),y1:Math.max(150,Math.min(520,p.y)),t:0,dur:.3};G.golpes++;som(300,.2,'sawtooth',.05,620);
+});
+function pop(t,x,y,c){G.pops.push({t,x,y,c:c||'#fff',vida:.9})}
+function confete(x,y,n,ouro){for(let i=0;i<n;i++)G.parts.push({x,y,vx:(Math.random()-.5)*340,vy:-Math.random()*320-60,e:ouro?'⭐':['🎉','✨','🟡','🟠'][i%4],vida:.9,s:14+Math.random()*12})}
+function acerto(perfeito){
+  const b=G.boi;b.preso=true;b.pega=0;
+  G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);G.catches++;
+  const mult=Math.min(1+.25*(G.combo-1),3);
+  const pts=Math.round((10+(perfeito?6:0))*mult*(b.dourado?3:1));
+  G.score+=pts;G.shake=perfeito?9:5;
+  pop((perfeito?'PERFEITO! ':'')+'+'+pts,b.x,b.y-50,perfeito?'#ffd24a':'#fff');
+  if(G.combo>=3)pop('COMBO x'+mult.toFixed(2).replace('.00','').replace(/0$/,''),W/2,170,'#ff9d4a');
+  confete(b.x,b.y,perfeito?22:12,b.dourado);
+  som(520,.1,'triangle',.14);setTimeout(()=>som(780,.14,'triangle',.14),90);if(perfeito)setTimeout(()=>som(1040,.18,'triangle',.14),180);vib(perfeito?[20,30,20]:15);
+}
+function erro(motivo){
+  G.vidas--;G.combo=0;G.shake=8;pop(motivo,G.boi?G.boi.x:W/2,G.boi?G.boi.y-40:300,'#ff6b6b');som(160,.25,'sawtooth',.12,90);vib(60);
+  if(G.vidas<=0){G.fim=true;setTimeout(fimDeJogo,900)}
+}
+function passo(dt){
+  G.t+=dt;if(G.fim)return;
+  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*30);
+  if(G.rec>0)G.rec-=dt;
+  if(!G.boi){G.espera-=dt;if(G.espera<=0)criaBoi()}
+  const b=G.boi;
+  if(b&&!b.preso){
+    b.x+=b.dir*b.v*dt;b.ph+=dt*4;if(b.zig)b.y=b.y0+Math.sin(b.ph)*34;
+    if(b.x>W+80||b.x<-80){erro('ESCAPOU!');G.boi=null;G.espera=.5}
+  }else if(b&&b.preso){b.pega+=dt;b.x+=(W/2-b.x)*Math.min(1,dt*7);b.y+=(610-60-b.y)*Math.min(1,dt*5);if(b.pega>.5){G.boi=null;G.espera=.35}}
+  const L=G.laco;
+  if(L){L.t+=dt;if(L.t>=L.dur){
+    G.laco=null;G.rec=.18;
+    if(b&&!b.preso){const d=Math.hypot(b.x-L.x1,b.y-L.y1);if(d<=17)acerto(true);else if(d<=44)acerto(false);else{erro('ERROU!')}}
+    else erro('ERROU!');
+  }}
+  G.parts.forEach(p=>{p.vy+=700*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vida-=dt});G.parts=G.parts.filter(p=>p.vida>0);
+  G.pops.forEach(p=>{p.y-=40*dt;p.vida-=dt});G.pops=G.pops.filter(p=>p.vida>0);
+  $('#hs').textContent=G.score;$('#hv').textContent='❤'.repeat(Math.max(G.vidas,0))+'🖤'.repeat(3-Math.max(G.vidas,0));
+}
+function desenha(){
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.setTransform(sc,0,0,sc,ox,0);
+  if(G&&G.shake>0)ctx.translate((Math.random()-.5)*G.shake,(Math.random()-.5)*G.shake);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16308f');g.addColorStop(.38,'#ff8a3a');g.addColorStop(.39,'#e9b45a');g.addColorStop(1,'#a8661c');
+  ctx.fillStyle=g;ctx.fillRect(-60,0,W+120,H);
+  ctx.fillStyle='#ffd980';ctx.beginPath();ctx.arc(300,130,48,0,7);ctx.fill();
+  ctx.fillStyle='#0b1b4d55';ctx.beginPath();ctx.moveTo(-10,255);for(let x=-10;x<=W+10;x+=30)ctx.lineTo(x,255-18-((x*7)%23));ctx.lineTo(W+10,260);ctx.lineTo(-10,260);ctx.fill();
+  ctx.strokeStyle='#7a4a1655';ctx.lineWidth=2;LANES.forEach(y=>{ctx.beginPath();ctx.moveTo(0,y+34);ctx.lineTo(W,y+34);ctx.stroke()});
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(!G)return;
+  const b=G.boi;
+  if(b){ctx.save();ctx.translate(b.x,b.y);if(b.dir>0)ctx.scale(-1,1);
+    if(b.dourado){ctx.shadowColor='#ffd24a';ctx.shadowBlur=30}
+    ctx.font='64px serif';ctx.fillText('🐂',0,Math.sin(G.t*14)*3);ctx.restore();
+    if(b.dourado){ctx.font='900 14px sans-serif';ctx.fillStyle='#ffd24a';ctx.fillText('BOI DOURADO x3',b.x,b.y-48)}
+    if(b.preso){ctx.strokeStyle='#fff4dc';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(b.x,b.y,38,26,0,0,7);ctx.stroke()}
+  }
+  ctx.font='56px serif';ctx.fillText('🤠',W/2,628);
+  const L=G.laco;if(L){const k=L.t/L.dur,x=L.x0+(L.x1-L.x0)*k,y=L.y0+(L.y1-L.y0)*k;
+    ctx.strokeStyle='#fff4dc';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(L.x0,L.y0-20);ctx.lineTo(x,y);ctx.stroke();
+    ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,12+30*k,8+20*k,0,0,7);ctx.stroke()}
+  G.parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.vida);ctx.font=p.s+'px serif';ctx.fillText(p.e,p.x,p.y)});ctx.globalAlpha=1;
+  G.pops.forEach(p=>{ctx.globalAlpha=Math.min(1,p.vida*2);ctx.font="26px 'Titan One'";ctx.lineWidth=5;ctx.strokeStyle='#0b1b4d';ctx.strokeText(p.t,p.x,p.y);ctx.fillStyle=p.c;ctx.fillText(p.t,p.x,p.y)});ctx.globalAlpha=1;
+}
+let last=0,rodando=false;
+function loop(t){if(!rodando)return;const dt=Math.min(.05,(t-last)/1000||0);last=t;if(G)passo(dt);desenha();requestAnimationFrame(loop)}
+function comeca(){novo();tela('');rodando=true;last=performance.now();requestAnimationFrame(loop);setTimeout(()=>{$('#dica').hidden=true},3500);fetch(API+'ev',{method:'POST',body:JSON.stringify({k:'play',r:REF})}).catch(()=>{})}
+
+/* ---------- fim, cartão, placar ---------- */
+let resultado=null;
+async function fimDeJogo(){
+  rodando=false;
+  const s=G.score;resultado={score:s,catches:G.catches,combo:G.maxCombo};
+  const melhor=+LS('lc_best_'+DIA)||0;const recorde=s>melhor;if(recorde)LS('lc_best_'+DIA,s);
+  $('#f-score').textContent=s;$('#f-tit').textContent=(recorde&&melhor?'NOVO RECORDE':'Boi do dia '+DIA.slice(8)+'/'+DIA.slice(5,7))+' · '+G.catches+' laçados · combo '+G.maxCombo;
+  $('#f-msg').textContent='Salvando seu resultado...';$('#f-rank').innerHTML='';
+  tela('t-fim');
+  const r=await api('score',{id:eu.id,day:DIA,score:s,catches:G.catches,combo:G.maxCombo});
+  if(!r||!r.ok){$('#f-msg').textContent='Sem sinal agora, mas seu jogo foi bom! Tenta de novo em instantes.';return}
+  resultado.r=r;
+  const falta=Math.max(0,MIN_BAIRRO-r.bairro_jogadores);
+  $('#f-msg').innerHTML=`Você é o <b>morador nº ${r.num}</b> do Laço.<br>`+(falta?`Seu bairro <b>${esc(eu.bairro)}</b> ainda não entrou no campeonato: faltam <b>${falta}</b> ${falta>1?'jogadores':'jogador'}. Chama os vizinhos!`:`Seu bairro <b>${esc(eu.bairro)}</b> está em <b>${r.bairro_pos}º</b> lugar no campeonato.`);
+  $('#f-rank').innerHTML=`<div class="lin"><span class="n">${r.pos_dia}º</span><span class="b">Sua posição hoje<small>entre ${r.total_dia} jogadores</small></span></div>`;
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function linkDesafio(){return location.origin+'/laco/?d='+(eu.num||'')+'&s='+(resultado?resultado.score:0)+'&n='+encodeURIComponent(eu.nome)+'&r=desafio'}
+function textoZap(){const s=resultado?resultado.score:0;const falta=resultado&&resultado.r?Math.max(0,MIN_BAIRRO-resultado.r.bairro_jogadores):0;
+  return `Fiz ${s} pontos no Laço do Sobradinho 🐂 Duvido você bater!`+(falta?` E o ${eu.bairro} só entra no campeonato com mais ${falta}. Bora?`:'')+'\n'+linkDesafio()}
+$('#b-zap').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent(textoZap()),'_blank')};
+$('#pl-zap').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent('O '+eu.bairro+' precisa de gente no campeonato de laço do Sobradinho 🐂 Joga 1 minuto e defende nosso bairro:\n'+location.origin+'/laco/?r=bairro'),'_blank')};
+$('#b-de-novo').onclick=comeca;
+$('#b-placar2').onclick=abrePlacar;$('#ver-placar').onclick=abrePlacar;
+$('#pl-voltar').onclick=()=>tela('t-home');
+async function abrePlacar(){
+  tela('t-placar');$('#pl-lista').innerHTML='<p class="sub">Carregando...</p>';
+  const r=await api('placar?day='+DIA);
+  if(!r||!r.ok){$('#pl-lista').innerHTML='<p class="sub">Sem sinal agora. Tenta de novo.</p>';return}
+  $('#pl-sub').textContent=r.total_jogadores+' jogadores na cidade. Bairro só entra com '+MIN_BAIRRO+' jogadores.';
+  const entra=r.bairros.filter(b=>b.jogadores>=MIN_BAIRRO),fora=r.bairros.filter(b=>b.jogadores<MIN_BAIRRO);
+  let h='';entra.forEach((b,i)=>{h+=`<div class="lin"><span class="n">${i+1}º</span><span class="b">${esc(b.bairro)}<small>${b.jogadores} jogadores · melhor ${b.melhor} pts</small></span><b>${b.total}</b></div>`});
+  if(!entra.length)h+='<p class="sub">Nenhum bairro entrou ainda. O primeiro a juntar '+MIN_BAIRRO+' jogadores abre o campeonato.</p>';
+  fora.forEach(b=>{const f=MIN_BAIRRO-b.jogadores;h+=`<div class="lin off"><span class="n">·</span><span class="b">${esc(b.bairro)}<small>faltam ${f} pra entrar</small><div class="bar"><i style="width:${b.jogadores/MIN_BAIRRO*100}%"></i></div></span></div>`});
+  $('#pl-lista').innerHTML=h;
+}
+
+/* ---------- cartão de Stories ---------- */
+async function cartao(){
+  const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
+  try{await document.fonts.load("80px 'Titan One'");await document.fonts.load("800 40px 'Bricolage Grotesque'")}catch(e){}
+  const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#0b1b4d');g.addColorStop(.55,'#1236c7');g.addColorStop(1,'#ff6a1a');x.fillStyle=g;x.fillRect(0,0,1080,1920);
+  x.textAlign='center';x.textBaseline='middle';
+  x.fillStyle='#ffffff14';for(let i=0;i<9;i++){x.beginPath();x.arc(120+i*115,1700-(i%3)*40,90,0,7);x.fill()}
+  x.font="150px 'Titan One'";x.fillStyle='#ffb21a';x.save();x.translate(540,250);x.rotate(-.04);x.fillText('LAÇO',0,0);x.restore();
+  x.font="800 44px 'Bricolage Grotesque'";x.fillStyle='#fff';x.fillText('SOBRADINHO ONLINE',540,370);
+  x.font='380px serif';x.fillText('🐂',540,760);
+  x.font="Bold 60px 'Bricolage Grotesque'";x.fillStyle='#ffffffcc';x.fillText(eu.nome.toUpperCase(),540,1040);
+  x.font="300px 'Titan One'";x.fillStyle='#ffb21a';x.shadowColor='#b3590a';x.shadowBlur=0;x.shadowOffsetY=14;x.fillText(String(resultado.score),540,1250);x.shadowOffsetY=0;
+  x.font="800 50px 'Bricolage Grotesque'";x.fillStyle='#fff';x.fillText('PONTOS · '+resultado.catches+' LAÇADOS · COMBO '+resultado.combo,540,1420);
+  const r=resultado.r||{};
+  x.fillStyle='#ffffff26';x.beginPath();x.roundRect(110,1500,860,130,40);x.fill();
+  x.fillStyle='#fff';x.font="800 46px 'Bricolage Grotesque'";x.fillText('Morador nº '+(r.num||'?')+' · '+eu.bairro,540,1565);
+  x.font="800 54px 'Bricolage Grotesque'";x.fillStyle='#ffd24a';x.fillText('Bate meu recorde: sobradinho.online/laco',540,1740);
+  x.font="700 38px 'Bricolage Grotesque'";x.fillStyle='#ffffffb0';x.fillText('Um boi novo todo dia. Seu bairro tá ganhando?',540,1820);
+  return new Promise(res=>c.toBlob(res,'image/png'));
+}
+$('#b-story').onclick=async()=>{
+  const blob=await cartao();const f=new File([blob],'laco-sobradinho.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:textoZap()});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='laco-sobradinho.png';a.click();
+};
+
+/* ---------- home ---------- */
+function montaSelect(){
+  const s=$('#bairro');s.innerHTML='<option value="">Qual é o seu bairro?</option>'+BAIRROS.map(b=>`<option>${b}</option>`).join('')+'<option value="__outro">Outro bairro...</option>';
+  if(eu.bairro){if(BAIRROS.includes(eu.bairro))s.value=eu.bairro;else{s.value='__outro';$('#outro').hidden=false;$('#outro').value=eu.bairro}}
+}
+$('#bairro').onchange=e=>{$('#outro').hidden=e.target.value!=='__outro'};
+$('#nome').value=eu.nome;montaSelect();
+if(eu.nome&&eu.bairro){$('#cad').style.display='none'}
+$('#jogar').onclick=async()=>{
+  if(!(eu.nome&&eu.bairro)){
+    const n=$('#nome').value.trim().slice(0,24);let b=$('#bairro').value;if(b==='__outro')b=$('#outro').value.trim().slice(0,28);
+    if(n.length<2){$('#nome').focus();return}if(!b){$('#bairro').focus();return}
+    eu.nome=n;eu.bairro=b;LS('lc_nome',n);LS('lc_bairro',b);
+  }
+  const r=await api('join',{id:eu.id,nome:eu.nome,bairro:eu.bairro,ref:REF});if(r&&r.ok){eu.num=r.num;LS('lc_num',r.num)}
+  $('#cad').style.display='none';
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  comeca();
+};
+$('#p-dia').textContent='Boi do dia '+DIA.slice(8)+'/'+DIA.slice(5,7);
+(async()=>{const r=await api('placar?day='+DIA);if(r&&r.ok)$('#p-total').textContent=r.total_jogadores+' jogando';})();
+if(qs.get('d')&&qs.get('s')){const d=$('#desafio');d.hidden=false;d.textContent=(qs.get('n')||'Um vizinho')+' fez '+qs.get('s')+' pontos. Consegue bater?'}
+desenha();
+})();
+</script>
+</body>
+</html>
