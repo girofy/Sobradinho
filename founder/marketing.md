@@ -1,4 +1,6 @@
-# Marketing: anúncio pago para levar Sobradinho ao Laço na Barragem
+> **Atualização:** o dono decidiu que o anúncio NÃO é vídeo nem tabela de bairros: é uma imagem simples que leva direto ao link do app. Onde este texto fala de vídeo/Campeonato de Laço/tabela, vale só como ideia futura.
+
+# Marketing: anúncio pago para levar Sobradinho ao app
 
 **Base:** não existem `panel/results.md`, `competitors.md`, `offer.md` nem `pricing.md` (essas skills não rodaram), então **não há painel de compradores**.
 O que sustenta este plano são dados reais do banco (28/11 a 05/12) e a leitura do site do concorrente. Tudo que é custo ou taxa abaixo é estimativa minha.
@@ -22,15 +24,15 @@ Recomendo a **1**. Hipótese, não validada: rivalidade de bairro move mais gent
 
 | Canal | Por que | Custo estimado | Como saber se funcionou |
 | --- | --- | --- | --- |
-| **Anúncio no Instagram/Facebook com localização em Sobradinho** | Garante gente da cidade, que o Reels orgânico não garante | R$ 10/dia (estimativa) | Aparelhos novos com `ref=ads-laco` no banco |
+| **Anúncio no Instagram/Facebook com localização em Sobradinho** | Garante gente da cidade, que o Reels orgânico não garante | R$ 10/dia (estimativa) | Aparelhos novos com `ref=ads-app` no banco |
 | **Grupos de WhatsApp de bairro** | Rivalidade local circula aí; o card de compartilhar do jogo já existe (5 eventos `laco-card`) | R$ 0, tempo | Eventos com `src=laco-whatsapp` e `laco-card` |
 
 **Não vou fazer agora:** Google Ads, influenciador, rádio, panfleto, TikTok. Sem dado de que a gente já converte, é gasto sem leitura.
 
 ## O anúncio
 
-- **Objetivo na Meta:** tráfego/cliques no link (não seguidores, não curtidas). Destino: o jogo.
-- **Link com marcação:** `https://sobradinho-jogo.pages.dev/?barragem=laco&r=ads-laco-1`
+- **Objetivo na Meta:** tráfego/cliques no link (não seguidores, não curtidas). Destino: o app.
+- **Link com marcação:** `https://sobradinho.girofy.site/app/?r=ads-app-1`
 - **Público:** localização Sobradinho (BA). O raio mínimo e o alcance real eu não verifiquei; a cidade é pequena, o público pode ser curto e o anúncio cansar rápido (troque o criativo a cada ~7 dias).
 - **Criativo:** o vídeo "Sobradinho AO VIVO: Campeonato de Laço" (ainda não produzido). Só lançar o anúncio depois dele.
 - **Botão:** "Jogar agora" ou equivalente. Texto do anúncio: "Teu bairro tá em último? Escolhe tua torcida e laça. 1 minuto."
@@ -71,7 +73,7 @@ Todos os números dependem do placar do dia. Refazer o vídeo com a tabela atual
 
 ## Os 3 números por semana
 
-1. **Aparelhos novos por real gasto** (banco: `events` com `ref=ads-laco-1`). Mudar algo se subir de R$ 3.
+1. **Aparelhos novos por real gasto** (banco: `events` com `ref=ads-app-1`). Mudar algo se subir de R$ 3.
 2. **Quem termina uma rodada** (`game_done` / `game_play`): hoje 17 de 53, ~32%. Se cair abaixo disso, o jogo está com problema, não o anúncio.
 3. **Contas criadas** (`cta_conta` e cadastros no Supabase): hoje 1. Esse é o gargalo real.
 
