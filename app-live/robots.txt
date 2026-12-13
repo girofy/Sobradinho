@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+
+# Buscadores de IA (para a cidade aparecer nas respostas)
+User-agent: GPTBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://sobradinho.pages.dev/sitemap.xml

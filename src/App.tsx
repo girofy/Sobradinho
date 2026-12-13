@@ -119,7 +119,7 @@ export default function App() {
   const handleSharePost = (post: FeedPost) => {
     triggerHaptic('selection');
     navigator.clipboard.writeText(
-      `Sobradinho Online: Relato de ${post.authorName} (${post.neighborhood}): ${post.content}\nhttps://sobradinho.girofy.site/`
+      `Sobradinho Online: Relato de ${post.authorName} (${post.neighborhood}): ${post.content}\nhttps://sobradinho.online/`
     );
     showToast('Link do relato copiado!');
   };
@@ -127,7 +127,7 @@ export default function App() {
   const handleSharePoll = () => {
     triggerHaptic('selection');
     navigator.clipboard.writeText(
-      `Consulta Popular Sobradinho Online: ${participa.poll.question}\nhttps://sobradinho.girofy.site/`
+      `Consulta Popular Sobradinho Online: ${participa.poll.question}\nhttps://sobradinho.online/`
     );
     showToast('Link da pergunta copiado!');
   };
@@ -135,7 +135,7 @@ export default function App() {
   const handleShareRecap = (item: RecapItem) => {
     triggerHaptic('selection');
     navigator.clipboard.writeText(
-      `O que rolou em Sobradinho: ${item.title} (${item.neighborhood})\nhttps://sobradinho.girofy.site/`
+      `O que rolou em Sobradinho: ${item.title} (${item.neighborhood})\nhttps://sobradinho.online/`
     );
     showToast('Link do destaque copiado!');
   };
@@ -143,7 +143,7 @@ export default function App() {
   const handleShareClassified = (item: ClassifiedItem) => {
     triggerHaptic('selection');
     navigator.clipboard.writeText(
-      `Classificados Sobradinho: ${item.title} (${item.price}) no bairro ${item.neighborhood}\nhttps://sobradinho.girofy.site/`
+      `Classificados Sobradinho: ${item.title} (${item.price}) no bairro ${item.neighborhood}\nhttps://sobradinho.online/`
     );
     showToast('Link do anúncio copiado!');
   };

@@ -11,7 +11,7 @@ export function useNewspaper() {
   const handleShareNewspaper = () => {
     triggerHaptic('selection');
     navigator.clipboard.writeText(
-      `Jornal Sobradinho: ${newspaper.headline}\nhttps://sobradinho.girofy.site/`
+      `Jornal Sobradinho: ${newspaper.headline}\nhttps://sobradinho.online/`
     );
   };
 
