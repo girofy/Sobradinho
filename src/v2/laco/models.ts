@@ -16,7 +16,23 @@ export function loadModels(): Promise<boolean> {
   if (loading) return loading;
   const base = `${import.meta.env.BASE_URL}assets/`;
   const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
-  loading = Promise.all(['m-bull-v1.glb', 'm-horse-v1.glb', 'm-cowboy-v1.glb'].map((f) => l.loadAsync(base + f)))
+  // Os modelos já vão comprimidos (meshopt); o gzip por cima derruba ~1,2 MB pra ~0,4 MB, o que importa em 3G.
+  // Se o aparelho não souber descomprimir, ou o .gz não existir, cai no .glb normal.
+  const getGlb = async (f: string): Promise<GL> => {
+    try {
+      const r = await fetch(base + f + '.gz');
+      if (r.ok) {
+        const raw = new Uint8Array(await r.arrayBuffer());
+        if (raw[0] === 0x1f && raw[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+          const buf = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+          return await l.parseAsync(buf, base);
+        }
+        if (raw[0] === 0x67 && raw[1] === 0x6c && raw[2] === 0x54 && raw[3] === 0x46) return await l.parseAsync(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer, base); // o servidor já descomprimiu
+      }
+    } catch { /* cai no arquivo normal */ }
+    return l.loadAsync(base + f);
+  };
+  loading = Promise.all(['m-bull-v1.glb', 'm-horse-v1.glb', 'm-cowboy-v1.glb'].map(getGlb))
     .then(([bull, horse, cowboy]) => { cache = { bull, horse, cowboy }; return true; })
     .catch(() => { loading = null; return false; });
   return loading;

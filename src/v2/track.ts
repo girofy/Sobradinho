@@ -31,7 +31,7 @@ export type Payload =
   | { t: 'vote'; n: string; h: string; q: string; a: string }
   | { t: 'quiz'; n: string; h: string; k: string }
   | { t: 'game'; n: string; h: string; p: number }
-  | { t: 'laco'; n: string; h: string; l: number; pos?: number };
+  | { t: 'laco'; n: string; h: string; l: number; pos?: number; s?: number; d?: number };
 
 function b64e(s: string) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function b64d(s: string) { const p = s.replace(/-/g, '+').replace(/_/g, '/'); return decodeURIComponent(escape(atob(p + '==='.slice((p.length + 3) % 4)))); }
@@ -44,12 +44,15 @@ export function decodePayload(raw: string): Payload | null {
     const o = JSON.parse(b64d(raw.slice(0, 600)));
     if (o?.t === 'pass') return { t: 'pass', n: clip(o.n, 30), h: clip(o.h, 30), d: Math.max(0, Math.min(7, Number(o.d) || 0)), s: Number(o.s) > 0 ? Number(o.s) : undefined };
     if (o?.t === 'vote') return { t: 'vote', n: clip(o.n, 30), h: clip(o.h, 30), q: clip(o.q, 12), a: clip(o.a, 80) };
-    if (o?.t === 'laco') return { t: 'laco', n: clip(o.n, 30), h: clip(o.h, 30), l: Math.max(0, Math.min(9999, Math.round(Number(o.l) || 0))), pos: Number(o.pos) > 0 ? Math.min(99, Math.round(Number(o.pos))) : undefined };
+    if (o?.t === 'laco') return { t: 'laco', n: clip(o.n, 30), h: clip(o.h, 30), l: Math.max(0, Math.min(9999, Math.round(Number(o.l) || 0))), pos: Number(o.pos) > 0 ? Math.min(99, Math.round(Number(o.pos))) : undefined, s: Number(o.s) > 0 ? Math.min(1000, Math.round(Number(o.s))) : undefined, d: Number(o.d) > 0 ? Math.min(99999, Math.round(Number(o.d))) : undefined };
     if (o?.t === 'game') return { t: 'game', n: clip(o.n, 30), h: clip(o.h, 30), p: Math.max(0, Math.min(20000, Math.round(Number(o.p) || 0))) };
     if (o?.t === 'quiz') return { t: 'quiz', n: clip(o.n, 30), h: clip(o.h, 30), k: clip(o.k, 12) };
   } catch { /* link quebrado: ignora */ }
   return null;
 }
+
+/** Casa do app: em sobradinho.online o app mora em /app/ (a raiz é o site); em qualquer outro endereço vale o BASE_URL. */
+export const appHome = () => `${window.location.origin}${window.location.hostname === 'sobradinho.online' ? '/app/' : import.meta.env.BASE_URL}`;
 
 /** Link com o cartão dentro, o código de quem convidou (se tiver conta) e o rastro do aparelho. */
 export function shareLink(payload?: Payload, code?: string): string {
@@ -93,7 +96,7 @@ export function readArrival(): Arrival | null {
 export function clearArrival() { try { sessionStorage.removeItem(K_ARRIVAL); } catch { /* ok */ } }
 
 // ---------- Eventos ----------
-export type EventKind = 'open' | 'share' | 'vote_daily' | 'pass' | 'quiz_done' | 'join' | 'pass_open' | 'game_play' | 'game_done' | 'cta_conta';
+export type EventKind = 'open' | 'share' | 'vote_daily' | 'pass' | 'quiz_done' | 'join' | 'pass_open' | 'game_play' | 'game_done' | 'cta_conta' | 'game_view' | 'game_quit' | 'game_load';
 
 export function track(kind: EventKind, meta?: Record<string, string | number | boolean>, hood?: string) {
   try {

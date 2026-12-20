@@ -1,5 +1,5 @@
 // API do viral (ingresso, placar, Copa, medição) em Cloudflare D1. Sem Supabase, sem SQL na mão.
-const KINDS = new Set(['open', 'share', 'vote_daily', 'pass', 'pass_open', 'quiz_done', 'join', 'game_play', 'game_done', 'cta_conta']);
+const KINDS = new Set(['open', 'share', 'vote_daily', 'pass', 'pass_open', 'quiz_done', 'join', 'game_play', 'game_done', 'cta_conta', 'game_view', 'game_quit', 'game_load']);
 const MAX_SCORE = 20000;
 const BAD = /(porra|caralh|puta|viad[oa]|buceta|merda|fdp|arrombad|piroca|vsf|vtnc)/i;
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
