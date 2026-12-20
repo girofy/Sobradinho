@@ -22,7 +22,7 @@ const TILES = [
   { id: 'classificados', label: 'Classificados', sub: 'Compra, vende, desapega', Icon: Tag, bg: 'from-orange-400 to-orange-600' },
   { id: 'agenda', label: 'Agenda', sub: 'O que vai rolar', Icon: CalendarDays, bg: 'from-rose-400 to-rose-600' },
   { id: 'utilidade', label: 'Telefones úteis', sub: 'Emergência e cidade', Icon: Phone, bg: 'from-teal-500 to-teal-700' },
-  { id: 'consulta', label: 'Consulta popular', sub: 'Sua opinião conta', Icon: BarChart3, bg: 'from-violet-500 to-violet-700' },
+  { id: 'consulta', label: 'Pergunta da cidade', sub: 'Sua opinião conta', Icon: BarChart3, bg: 'from-violet-500 to-violet-700' },
 ] as const;
 
 const whenLabel = eventRange;
@@ -253,7 +253,7 @@ export const Consulta: React.FC = () => {
   const { state, actions } = useStore();
   const polls = state.posts.filter((p) => p.kind === 'poll' && p.poll);
   return (
-    <Screen title="Consulta popular" onBack={back}>
+    <Screen title="Pergunta da cidade" onBack={back}>
       <div className="px-3 pt-3"><Photo slot="comida" alt="" fallback={null} className="w-full h-40 rounded-[24px]" /></div>
       <p className="px-5 pt-4 text-[15px] text-zinc-600 leading-snug">Cada voto vira um retrato do que Sobradinho quer. Os resultados vão pra quem decide na cidade.</p>
       <DailyQuestion />

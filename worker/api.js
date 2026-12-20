@@ -7,6 +7,9 @@ const str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().s
 const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 const OFF = 3 * 3600; // Bahia = UTC-3
 const day = (col) => `date(${col}/1000 - ${OFF}, 'unixepoch')`;
+// Placar da semana: melhor pontuação de cada aparelho em cada dia (1 linha por aparelho e dia). Zera sozinho toda segunda.
+const DIA_SQL = 'CREATE TABLE IF NOT EXISTS laco_dia (device TEXT NOT NULL, day TEXT NOT NULL, hood TEXT NOT NULL, best INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, ts INTEGER, PRIMARY KEY (device, day))';
+let diaPronto = false;
 
 export async function handleApi(request, env, url) {
   const p = url.pathname;
@@ -70,7 +73,9 @@ export async function handleApi(request, env, url) {
     const device = str(body.device, 80), hood = str(body.hood, 30);
     if (device.length < 8 || !hood) return json({ error: 'dados invalidos' }, 400);
     let name = str(body.name, 24); if (BAD.test(name)) name = 'Vaqueiro';
-    const count = int(body.count, 0, 60), perfect = int(body.perfect, 0, 60);
+    const novo = body.score !== undefined && body.score !== null;      // cliente da corrida do dia: no máximo 12 laços por corrida (4 bois x2 + dourado x4)
+    const count = int(body.count, 0, novo ? 12 : 60), perfect = int(body.perfect, 0, novo ? 5 : 60);
+    const score = novo ? int(body.score, 0, 1000) : 0;
     const today = day(String(now)).replace('?', '');
     const cur = await db.prepare('SELECT total, runs, best_run, last_sub, dday, dcount FROM laco WHERE device = ?').bind(device).first();
     const dkey = new Date(now - OFF * 1000).toISOString().slice(0, 10);
@@ -80,17 +85,30 @@ export async function handleApi(request, env, url) {
       const used = cur.dday === dkey ? cur.dcount : 0;
       add = Math.max(0, Math.min(add, 400 - used));                   // teto diário por aparelho
     }
+    const seguro = !cur || now - cur.last_sub >= 8000;                 // mesma trava de 8 s vale pro placar da semana
     const nowTotal = (cur?.total || 0) + add;
     const dcount = (cur && cur.dday === dkey ? cur.dcount : 0) + add;
     const bestRun = Math.max(cur?.best_run || 0, add > 0 ? count : 0);
     await db.prepare('INSERT INTO laco (device, ts, last_sub, name, hood, total, runs, best_run, perfects, dday, dcount) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(device) DO UPDATE SET name=excluded.name, hood=excluded.hood, total=?, runs=runs+1, best_run=?, perfects=perfects+?, last_sub=?, dday=?, dcount=?')
       .bind(device, now, now, name, hood, nowTotal, 1, bestRun, perfect, dkey, dcount, nowTotal, bestRun, perfect, now, dkey, dcount).run();
+    if (novo && score > 0 && seguro) {
+      if (!diaPronto) { await db.prepare(DIA_SQL).run(); diaPronto = true; }
+      await db.prepare('INSERT INTO laco_dia (device, day, hood, best, tries, ts) VALUES (?,?,?,?,1,?) ON CONFLICT(device, day) DO UPDATE SET best = MAX(best, excluded.best), tries = tries + 1, hood = excluded.hood, ts = excluded.ts').bind(device, dkey, hood, score, now).run();
+    }
     const hoodRow = await db.prepare('SELECT SUM(total) AS t, COUNT(*) AS n FROM laco WHERE hood = ? AND hidden = 0').bind(hood).first();
     const rank = await db.prepare('SELECT COUNT(*) + 1 AS r FROM laco WHERE total > ? AND hidden = 0').bind(nowTotal).first();
     const hoods = (await db.prepare('SELECT hood, SUM(total) AS t FROM laco WHERE hidden = 0 GROUP BY hood ORDER BY t DESC').all()).results;
     const pos = hoods.findIndex((h) => h.hood === hood) + 1;
     const above = pos > 1 ? hoods[pos - 2] : null;
     return json({ total: nowTotal, added: add, rank: rank.r, hoodTotal: hoodRow.t || 0, hoodPlayers: hoodRow.n || 0, hoodPos: pos, hoods: hoods.length, gap: above ? above.t - (hoodRow.t || 0) + 1 : 0, above: above ? above.hood : null });
+  }
+
+  if (p === '/api/semana') {
+    if (!diaPronto) { await db.prepare(DIA_SQL).run(); diaPronto = true; }
+    const hoje = new Date(now - OFF * 1000); const dow = (hoje.getUTCDay() + 6) % 7;   // 0 = segunda
+    const mon = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate() - dow)); const sun = new Date(mon.getTime() + 6 * 86400000);
+    const r = await db.prepare('SELECT hood, COUNT(DISTINCT device) AS players, SUM(best) AS points FROM laco_dia WHERE day >= ? GROUP BY hood ORDER BY points DESC, hood').bind(mon.toISOString().slice(0, 10)).all();
+    return json({ week: mon.toISOString().slice(0, 10), ends: sun.toISOString().slice(0, 10), hoods: r.results });
   }
 
   if (p === '/api/tabela') {

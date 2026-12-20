@@ -10,6 +10,7 @@ import { readPass } from '../forro/pass';
 import { Arena, type RunResult } from './Arena';
 import { sfx } from './sfx';
 import { CopaBoard } from './CopaBoard';
+import { WeekBoard } from './WeekBoard';
 import { type HoodPoints, type LacoResult, fetchHoodPoints, sendFeedback, submitLaco } from './score';
 import { type Medal, MEDALS, applyRun, readStats } from '../laco/medals';
 import type { LacoEnd, BullResult } from '../laco/engine';
@@ -17,6 +18,7 @@ import { ROSTER, dayLabel, dayNumber, squares, todayKey, TIER_NAME } from '../la
 import { RARITY_COLOR, albumCaught, readAlbum, recordAlbum } from '../laco/album';
 import { applyRank, nextPatente, patenteOf, readDay, readRank, recordDay, runsDone, type Patente } from '../laco/rank';
 import type { BullDef } from '../laco/daily';
+import { HATS, hatColor, hatUnlocked, readCurral, saveCurral } from '../laco/curral';
 
 const Laco3D = React.lazy(() => import('../laco/Laco3D'));
 
@@ -71,6 +73,8 @@ export const GameSheet: React.FC<GameSheetProps> = ({ initialName = '', initialH
   const [rk, setRk] = useState<{ before: Patente; after: Patente; up: boolean; xp: number } | null>(null);
   const [dayR, setDayR] = useState<{ best: number; tries: number; isBest: boolean } | null>(null);
   const [albumOpen, setAlbumOpen] = useState(false);
+  const [curral, setCurral] = useState(readCurral);
+  const upCurral = (c: Partial<typeof curral>) => setCurral((p) => { const n = { ...p, ...c }; saveCurral(n); return n; });
   const today = todayKey();
   const cardP = useRef<Promise<File | null> | null>(null);
   const stats = readStats();
@@ -97,7 +101,7 @@ export const GameSheet: React.FC<GameSheetProps> = ({ initialName = '', initialH
     }
     track('game_done', { lacos: r.lacos, perfects: r.perfects, engine: r.engine, score: r.score, caught: r.caught ?? 0 }, hood);
     celebrate(r.lacos >= 5 ? 'big' : 'small');
-    const s = await submitLaco(who, hood, r.lacos, r.perfects);
+    const s = await submitLaco(who, hood, r.lacos, r.perfects, r.bulls ? r.score : undefined);
     setRes(s); setTick((t) => t + 1);
     fetchHoodPoints().then(setTable);
     // cartão e link curto começam na hora; o botão espera ficarem prontos
@@ -119,7 +123,7 @@ export const GameSheet: React.FC<GameSheetProps> = ({ initialName = '', initialH
     if (run?.bulls) {
       const boss = run.bulls[run.bulls.length - 1];
       const brag = boss?.caught ? `Lacei o ${boss.name}` : run.caught ? `Lacei ${run.caught} ${run.caught === 1 ? 'boi' : 'bois'}` : 'Tentei laçar';
-      return `🐂 Laço na Barragem ${dayLabel(run.day!)}\n${squares(run.bulls)} ${run.score} pts\n${brag} pelo ${hood}. Duvido você bater!${pos > 1 ? ` O ${hood} tá em ${pos}º, ajuda a subir.` : ''}`;
+      return `🐂 Laço na Barragem ${dayLabel(run.day!)}\n${squares(run.bulls)} ${run.score} pts\n${brag} pelo ${hood}${curral.horse.trim() ? ` com o ${curral.horse.trim()}` : ''}. Duvido você bater!${pos > 1 ? ` O ${hood} tá em ${pos}º, ajuda a subir.` : ''}`;
     }
     const head = `🐂 Laço na Barragem de Sobradinho: lacei ${l} ${l === 1 ? 'boi' : 'bois'} pelo ${hood}.`;
     const mid = pos ? (pos === 1 ? ` O ${hood} lidera a tabela. Ajuda a segurar!` : ` O ${hood} tá em ${pos}º. Ajuda a subir!`) : ' Ajuda o seu bairro a subir na tabela!';
@@ -184,6 +188,12 @@ const actions = run ? (
               {dd.best > 0 && <span className="px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-[13px] font-extrabold">Hoje: {dd.best} pts</span>}
               <button onClick={() => { haptic(); setAlbumOpen(true); }} className="px-3 py-1.5 rounded-full bg-amber-50 ring-1 ring-amber-300 text-[13px] font-extrabold">📖 Álbum {albumCaught(al)}/{ROSTER.length}</button>
             </div>); })()}
+          <div className="mt-3 rounded-2xl ring-1 ring-zinc-200 p-3">
+            <p className="text-[12px] font-extrabold uppercase tracking-wider text-zinc-500">Meu curral{hood ? ` · placa ${hood}` : ''}</p>
+            <input value={curral.horse} onChange={(e) => upCurral({ horse: e.target.value.slice(0, 14) })} maxLength={14} placeholder="Dê um nome ao seu cavalo" aria-label="Nome do cavalo" className="mt-1.5 w-full h-11 px-3 rounded-xl bg-zinc-50 ring-1 ring-zinc-200 outline-none text-[15px] font-bold focus:ring-2 focus:ring-blue-600" />
+            <div className="mt-2 flex gap-2">{HATS.map((h) => { const ok = hatUnlocked(h); return <button key={h.id} onClick={() => ok && upCurral({ hat: h.id })} aria-pressed={curral.hat === h.id} disabled={!ok} className={`flex-1 h-10 rounded-xl text-[12px] font-extrabold ${curral.hat === h.id ? 'bg-blue-600 text-white' : ok ? 'bg-zinc-100' : 'bg-zinc-50 text-zinc-400'}`}>{ok ? '🤠' : '🔒'} {h.name}</button>; })}</div>
+            <p className="mt-1.5 text-[12px] font-semibold text-zinc-500">Chapéu novo se ganha subindo de patente. Não se compra.</p>
+          </div>
 
           <p className="text-[12px] font-extrabold uppercase tracking-wider text-zinc-500 mt-5 mb-2">{hood ? 'Sua torcida' : 'Escolha sua torcida pra começar'}</p>
           <div className="grid grid-cols-2 gap-2">
@@ -201,7 +211,8 @@ const actions = run ? (
           {hood && <button onClick={() => start()} className="mt-5 w-full h-16 rounded-2xl bg-blue-600 text-white text-[19px] font-extrabold flex items-center justify-center gap-2 active:scale-[.98] transition-transform">Jogar pelo {hood} <ArrowRight className="w-6 h-6" /></button>}
           {cap.can3d && <button onClick={() => { haptic(); setEngine(engine === '3d' ? '2d' : '3d'); }} className="mt-2 w-full h-10 text-[13px] font-bold text-zinc-500">{engine === '3d' ? 'Celular travando? Usar o modo leve' : 'Voltar pro modo 3D da barragem'}</button>}
           {stats.total > 0 && <p className="text-center text-[13px] font-bold text-zinc-500 mt-1">Você já tem {stats.total} {stats.total === 1 ? 'laço' : 'laços'} · {stats.medals.length} de {MEDALS.length} medalhas</p>}
-          <div className="mt-4"><CopaBoard mine={hood || undefined} /></div>
+          <div className="mt-4"><WeekBoard mine={hood || undefined} /></div>
+          <div className="mt-3"><CopaBoard mine={hood || undefined} title="Geral, desde o começo" /></div>
           <p className="text-[12px] text-zinc-400 text-center mt-4 leading-snug">Versão beta: ainda estamos ajustando. Depois da partida você pode dar sua opinião.</p>
         </div>
         </div>
@@ -210,7 +221,7 @@ const actions = run ? (
       {phase === 'play' && engine === '2d' && <div className="px-4 pt-4 pb-6"><Arena key={key} onDone={finish2d} /></div>}
       {phase === 'play' && engine === '3d' && (
         <React.Suspense fallback={<div className="fixed inset-0 z-[110] bg-white flex items-center justify-center text-[17px] font-extrabold text-[#0B1F4D]">Carregando a barragem…</div>}>
-          <Laco3D key={key} quality={cap.quality} skipIntro={runsDone() >= 1} dayKey={today} bot={new URLSearchParams(window.location.search).has('autobot')} onLoaded={(ms, ok) => track('game_load', { ms, ok, engine: '3d', surface })} onDone={finish3d} onExit={() => { track('game_quit', { surface, engine: '3d' }, hood); setPhase('intro'); }} />
+          <Laco3D key={key} quality={cap.quality} skipIntro={runsDone() >= 1} dayKey={today} hatColor={hatColor(curral)} bot={new URLSearchParams(window.location.search).has('autobot')} onLoaded={(ms, ok) => track('game_load', { ms, ok, engine: '3d', surface })} onDone={finish3d} onExit={() => { track('game_quit', { surface, engine: '3d' }, hood); setPhase('intro'); }} />
         </React.Suspense>
       )}
 
@@ -276,7 +287,8 @@ const actions = run ? (
               <input id="g-name" value={name} onChange={(e) => saveName(e.target.value)} onBlur={commitName} maxLength={24} placeholder="Como te chamam?" autoComplete="given-name" className="w-full h-12 px-4 rounded-xl bg-white ring-1 ring-zinc-200 outline-none text-[16px] font-bold focus:ring-2 focus:ring-blue-600" />
             </div>
           )}
-          <div className="mt-4 text-left"><CopaBoard mine={hood} tick={tick} /></div>
+          <div className="mt-4 text-left"><WeekBoard mine={hood} tick={tick} /></div>
+          <div className="mt-3 text-left"><CopaBoard mine={hood} tick={tick} title="Geral, desde o começo" /></div>
           {mine < 0 && table && <p className="text-[12px] text-zinc-400 text-center mt-2">Sua posição aparece quando a tabela atualizar.</p>}
 
           <div className="mt-4 rounded-2xl bg-zinc-50 ring-1 ring-zinc-200 p-3 text-left">

@@ -17,8 +17,8 @@ export function saveCopa(score: number): CopaMe {
 }
 
 export interface LacoResult { total: number; added: number; rank: number; hoodTotal: number; hoodPlayers: number; hoodPos: number; hoods: number; gap: number; above: string | null }
-export async function submitLaco(name: string, hood: string, count: number, perfect: number): Promise<LacoResult | null> {
-  const r = await apiPost('/api/laco', { device: deviceId(), name, hood, count, perfect });
+export async function submitLaco(name: string, hood: string, count: number, perfect: number, score?: number): Promise<LacoResult | null> {
+  const r = await apiPost('/api/laco', { device: deviceId(), name, hood, count, perfect, ...(score !== undefined ? { score } : {}) });
   if (!r || typeof r.total !== 'number') return null;
   return r as LacoResult;
 }
@@ -26,6 +26,11 @@ export interface HoodPoints { hood: string; players: number; points: number }
 export async function fetchHoodPoints(): Promise<HoodPoints[] | null> {
   const r = await apiGet('/api/tabela');
   return Array.isArray(r) ? r.map((x: any) => ({ hood: x.hood, players: Number(x.players) || 0, points: Number(x.points) || 0 })) : null;
+}
+export interface WeekBoardData { week: string; ends: string; hoods: HoodPoints[] }
+export async function fetchWeek(): Promise<WeekBoardData | null> {
+  const r = await apiGet('/api/semana');
+  return r && Array.isArray(r.hoods) ? { week: String(r.week), ends: String(r.ends), hoods: r.hoods.map((x: any) => ({ hood: x.hood, players: Number(x.players) || 0, points: Number(x.points) || 0 })) } : null;
 }
 export interface TopRow { name: string; hood: string; best: number }
 export async function fetchTop(limit = 10): Promise<TopRow[] | null> {

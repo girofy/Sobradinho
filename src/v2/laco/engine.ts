@@ -28,7 +28,7 @@ export interface LacoGame {
   dispose(): void; aim(nx: number, ny: number): void; release(): void; cancelAim(): void; tap(): void; skip(): void;
   debug: { setTime(x: number): void; freeze(f: boolean): void; cam(p: [number, number, number], l: [number, number, number], fov?: number): void; clearCam(): void; state(): unknown; info(): unknown; teleport(s: number): void };
 }
-export interface Options { quality?: 'high' | 'low'; bot?: boolean; taught?: boolean; skipIntro?: boolean; dayKey?: string }
+export interface Options { quality?: 'high' | 'low'; bot?: boolean; taught?: boolean; skipIntro?: boolean; dayKey?: string; hatColor?: number }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const smooth = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
@@ -52,6 +52,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
   { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; pm.dispose(); }
   scene.traverse((o: THREE.Object3D) => { const m = o as THREE.Mesh; if (m.isMesh) m.receiveShadow = true; });
   const rider = createRider(); scene.add(rider.group);
+  if (opts.hatColor !== undefined) rider.group.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach((mt) => { const s = mt as THREE.MeshStandardMaterial; if (s.color && (s.name === 'HatBrown' || s.name === 'HatLightBrown')) s.color.setHex(opts.hatColor!); }); });
   let bull = createBull(); scene.add(bull.group);
 
   // ---------- corda (18 pedacinhos) e laço ----------

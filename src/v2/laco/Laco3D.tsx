@@ -26,7 +26,7 @@ const CSS = `
 `;
 
 /** "Laço na Barragem": arraste até o boi, solte pra laçar, bata na tela pra puxar. */
-const Laco3D: React.FC<{ onDone: (r: LacoEnd) => void; onExit: () => void; onLoaded?: (ms: number, ok: boolean) => void; bot?: boolean; debug?: boolean; quality?: 'high' | 'low'; skipIntro?: boolean; dayKey?: string }> = ({ onDone, onExit, onLoaded, bot, debug, quality, skipIntro, dayKey }) => {
+const Laco3D: React.FC<{ onDone: (r: LacoEnd) => void; onExit: () => void; onLoaded?: (ms: number, ok: boolean) => void; bot?: boolean; debug?: boolean; quality?: 'high' | 'low'; skipIntro?: boolean; dayKey?: string; hatColor?: number }> = ({ onDone, onExit, onLoaded, bot, debug, quality, skipIntro, dayKey, hatColor }) => {
   const mount = useRef<HTMLDivElement>(null);
   const game = useRef<LacoGame | null>(null);
   const [hud, setHud] = useState<LacoHud>(HUD0);
@@ -53,7 +53,7 @@ const Laco3D: React.FC<{ onDone: (r: LacoEnd) => void; onExit: () => void; onLoa
         onMarker: (pos) => { const el2 = marker.current; if (el2) el2.style.left = `${pos * 100}%`; },
         onAim: (on, x, y, hit) => setAim((q) => (q.on === on && q.hit === hit && Math.abs(q.x - x) < 0.01 && Math.abs(q.y - y) < 0.01 ? q : { on, x, y, hit })),
         onEnd: (r) => { try { localStorage.setItem(K_TAUGHT, '1'); } catch { /* ok */ } onDone(r); },
-      }, { quality, bot, skipIntro, dayKey, taught: taughtBefore });
+      }, { quality, bot, skipIntro, dayKey, hatColor, taught: taughtBefore });
     } catch { setErr('Seu aparelho não conseguiu abrir o 3D.'); return; }
     game.current = g;
     if (debug) (window as unknown as { __laco: unknown }).__laco = g; });
