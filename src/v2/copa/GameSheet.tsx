@@ -1,3 +1,4 @@
+import { ehCelular } from '../laco/leve';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download, MessageCircle, RotateCcw, Share2, X } from 'lucide-react';
 import { HOODS } from '../data';
@@ -34,7 +35,7 @@ function detect(): { can3d: boolean; quality: 'high' | 'low'; slow?: boolean } {
     const slow = !!cn && (!!cn.saveData || cn.effectiveType === 'slow-2g' || cn.effectiveType === '2g');
     if ((mem && mem < 2) || cores < 4) return { can3d: false, quality: 'low' };
     if (slow) return { can3d: true, quality: 'low', slow: true };
-    return { can3d: true, quality: (mem && mem <= 3) || cores <= 4 ? 'low' : 'high' };
+    return { can3d: true, quality: ehCelular() || (mem && mem <= 3) || cores <= 4 ? 'low' : 'high' };
   } catch { return { can3d: false, quality: 'low' }; }
 }
 

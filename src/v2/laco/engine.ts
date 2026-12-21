@@ -1,5 +1,6 @@
 // Motor "Laço na Barragem 2.0": corrida do dia de 5 bois (os mesmos pra todo mundo), da usina ao Pé do Morro.
 // Você ARRASTA até o boi e SOLTA pra laçar; depois PUXA com UM toque na hora certa. Cada boi tem um trecho: se passar do marco, escapa.
+import { leve } from './leve';
 import * as THREE from 'three';
 import { COATS } from './coats';
 import { modelsReady } from './models';
@@ -65,9 +66,9 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
   const camera = new THREE.PerspectiveCamera(54, w / h, 0.3, 7000);
   const world = buildWorld(scene, opts.quality ?? 'high', { faixas: false, renderer });
   scene.traverse((o: THREE.Object3D) => { const m = o as THREE.Mesh; if (m.isMesh) m.receiveShadow = true; });
-  const rider = createRider(); scene.add(rider.group);
+  const rider = createRider(); if (!hi) leve(rider.group); scene.add(rider.group);
   if (opts.hatColor !== undefined) rider.group.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach((mt) => { const s = mt as THREE.MeshStandardMaterial; if (s.color && (s.name === 'HatBrown' || s.name === 'HatLightBrown')) s.color.setHex(opts.hatColor!); }); });
-  let bull = createBull(COATS[dayRoster(opts.dayKey ?? todayKey())[0].id]); scene.add(bull.group);
+  let bull = createBull(COATS[dayRoster(opts.dayKey ?? todayKey())[0].id]); if (!hi) leve(bull.group); scene.add(bull.group);
   bunting(scene, hi);
 
   // ---------- corda (18 pedacinhos) e laço ----------
@@ -132,7 +133,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
   }
   function announce() { say(cur.tier === 5 ? 'O DOURADO!' : cur.name.toUpperCase(), cur.tier === 5 ? 'perfect' : 'level', `${TIER_NAME[cur.tier]} · boi ${idx + 1} de ${roster.length}`); }
   function spawnBull(gap: number) {
-    scene.remove(bull.group); cur = roster[idx]; bull = createBull(COATS[cur.id]); scene.add(bull.group);
+    scene.remove(bull.group); cur = roster[idx]; bull = createBull(COATS[cur.id]); if (!hi) leve(bull.group); scene.add(bull.group);
     golden = cur.tier === 5; level = idx + 1; rng = rngFor(dayKey, idx);
     B.s = R.s + gap; spawnS = B.s; B.x = 0; B.state = 'run'; B.fallT = 0; B.mode = 'cruise'; B.modeT = 2.2; B.v = R.v; B.ph = 0;
     tintBull(bull.group, cur); audio.moo(); announce();
@@ -307,7 +308,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
   }
 
   // ---------- quadro ----------
-  let last = 0, raf = 0, frames = 0, slow = 0;
+  let last = 0, raf = 0, frames = 0, jan = 0, nq = 0;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
   const KEYS = [
     { t: 0, p: [-90, 70, 130] as [number, number, number], l: [20, -4, -90] as [number, number, number] },
@@ -319,9 +320,9 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
 
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
-    if (!last) last = now; const real = Math.min(0.05, (now - last) / 1000); last = now;
-    frames++; slow = slow * 0.95 + real * 0.05;
-    if (frames % 120 === 0 && slow > 0.036 && dpr > 1) { dpr = Math.max(1, dpr - 0.35); renderer.setPixelRatio(dpr); renderer.setSize(w, h); }
+    if (!last) last = now; const bruto = now - last; const real = Math.min(0.05, (now - last) / 1000); last = now;
+    frames++;
+    jan += bruto; if (++nq >= 8 && jan > 1400) { const med = jan / nq; nq = 0; jan = 0; if (med > 31 && dpr > 0.6) { dpr = Math.max(0.6, med > 90 ? Math.min(dpr - 0.35, 0.7) : dpr - 0.2); renderer.setPixelRatio(dpr); renderer.setSize(w, h); if (med > 90) renderer.shadowMap.enabled = false; } }
     const target = B.state === 'fall' && B.fallT < 0.3 ? 0.35 : 1;
     timeScale += (target - timeScale) * Math.min(1, real * 7);
     const dt = hitstop > 0 ? 0 : real * timeScale; hitstop = Math.max(0, hitstop - real);

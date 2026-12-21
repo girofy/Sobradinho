@@ -4,6 +4,7 @@ import { audio } from '../barragem/audio';
 import { createBull, createRider, type Bull, type Rider } from '../laco/actors';
 import { COATS } from '../laco/coats';
 import { loadModels, modelBull, modelRider, modelsReady } from '../laco/models';
+import { leve } from '../laco/leve';
 import { CURRAL, INICIO, montaPraca } from './lugar';
 import { borda, prende } from './planta';
 import type { Outro } from './net';
@@ -20,10 +21,10 @@ interface Boi { b: Bull; x: number; z: number; r: number; v: number; alvo: numbe
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)); const clamp = THREE.MathUtils.clamp;
 export async function criaPraca(el: HTMLElement, cb: Cb, o: { quality: 'high' | 'low' }): Promise<PracaGame> {
   const hi = o.quality === 'high'; await loadModels().catch(() => false);
-  const R = new THREE.WebGLRenderer({ antialias: hi, powerPreference: 'high-performance' }); let dpr = Math.min(window.devicePixelRatio || 1, hi ? 1.75 : 1.1);
+  const R = new THREE.WebGLRenderer({ antialias: hi, powerPreference: 'high-performance' }); let dpr = Math.min(window.devicePixelRatio || 1, hi ? 1.75 : 1.25);
   R.setPixelRatio(dpr); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.25; R.shadowMap.enabled = hi; R.shadowMap.type = THREE.PCFSoftShadowMap; el.appendChild(R.domElement); R.domElement.style.cssText = 'display:block;width:100%;height:100%';
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, 0.5, 900); const L = montaPraca(scene, R, hi);
-  const novoRider = (): Rider => (modelsReady() ? modelRider() : createRider()), novoBoi = (c: string): Bull => (modelsReady() ? modelBull(COATS[c]) : createBull(COATS[c]));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, 0.5, hi ? 900 : 1000); const L = montaPraca(scene, R, hi);
+  if (!hi) leve(scene); const novoRider = (): Rider => { const r = modelsReady() ? modelRider() : createRider(); if (!hi) leve(r.group); return r; }, novoBoi = (c: string): Bull => { const b = modelsReady() ? modelBull(COATS[c]) : createBull(COATS[c]); if (!hi) leve(b.group); return b; };
   const eu = novoRider(); scene.add(eu.group); const P = { x: INICIO.x, z: INICIO.z, r: 0.06, v: 0 }; let sx = 0, sy = 0, camR = 0, t = 0, desvio = 0, desvT = -9, vit = false;
   const somT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(0.5, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const somG = new THREE.PlaneGeometry(1.7, 3.3).rotateX(-Math.PI / 2), somM = new THREE.MeshBasicMaterial({ map: somT, transparent: true, opacity: hi ? 0.55 : 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -40,7 +41,7 @@ export async function criaPraca(el: HTMLElement, cb: Cb, o: { quality: 'high' | 
   const nasce = (q: Boi, longe = 26) => { for (let i = 0; i < 80; i++) { const a = rnd() * 6.283, d = longe + rnd() * 38; q.x = P.x + Math.cos(a) * d; q.z = P.z + Math.sin(a) * d; if (borda(q.x, q.z) > 5 && !solta({ x: q.x, z: q.z }, 1.8)) break; if (i === 79) { q.x = 11; q.z = 40; } } q.r = q.alvo = rnd() * 6.28; q.v = 1.5; q.st = 'solto'; q.medo = 0; q.b.group.visible = true; };
   const cria = (c: string, ou: boolean) => { const q: Boi = { b: novoBoi(c), x: 0, z: 0, r: 0, v: 0, alvo: 0, muda: 0, st: 'fora', ouro: ou, t: 0, medo: 0, sz: 0 }; q.b.group.visible = false; sombra(q.b.group); scene.add(q.b.group); bois.push(q); return q; };
   cores.forEach((c) => nasce(cria(c, false), 16)); { const q = bois[0]; q.x = INICIO.x - 3; q.z = INICIO.z - 22; q.r = q.alvo = 0.5; } // o primeiro já aparece na frente
-  const dour = cria('dourado', true); const halo = new THREE.PointLight(0xffc13a, 0, 16, 1.4); scene.add(halo);
+  const dour = cria('dourado', true); const halo = new THREE.PointLight(0xffc13a, 0, 16, 1.4); if (hi) scene.add(halo);
 
   // ---------- laço ----------
   const corda = new THREE.MeshLambertMaterial({ color: 0xf0d9a0, emissive: 0x7a6230 }); const NS = 12; const seg = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 5), corda, NS); seg.frustumCulled = false; seg.visible = false; scene.add(seg);
@@ -73,7 +74,7 @@ export async function criaPraca(el: HTMLElement, cb: Cb, o: { quality: 'high' | 
       q.r += clamp(wrap(q.alvo - q.r), -dt * 3, dt * 3);
     }
     if (q.st === 'solto' || q.st === 'preso') { q.x -= Math.sin(q.r) * q.v * dt; q.z -= Math.cos(q.r) * q.v * dt; if (solta(q, 1.1) && q.st === 'solto') q.alvo += dt * 5 * (q.sz > 1 ? 1 : -1); }
-    if (q.st !== 'fora') { q.b.group.position.set(q.x, q.st === 'curral' && q.t < 0.6 ? Math.sin((q.t / 0.6) * Math.PI) * 2.2 : 0, q.z); q.b.group.rotation.y = q.r; q.b.update(t, q.v, 0); }
+    if (q.st !== 'fora') { q.b.group.position.set(q.x, q.st === 'curral' && q.t < 0.6 ? Math.sin((q.t / 0.6) * Math.PI) * 2.2 : 0, q.z); q.b.group.rotation.y = q.r; if (hi || Math.hypot(q.x - P.x, q.z - P.z) < 45 || nq % 4 === 0) q.b.update(t, q.v, 0); }
   };
   const passo = (dt: number) => {
     t += dt; recarga -= dt; const mag = Math.min(1, Math.hypot(sx, sy)); const max = preso ? 9 : 12.2;
@@ -104,9 +105,9 @@ export async function criaPraca(el: HTMLElement, cb: Cb, o: { quality: 'high' | 
     const tr = trava as Boi | null; cb.hud({ trava: !!tr, perto: !!tr && Math.hypot(tr.x - P.x, tr.z - P.z) < alcance(tr), puxa: preso ? Math.max(0, forca) : -1, seta, alvo, dist, combo: t - ultEnt < 45 ? combo : 0 }); };
   const lacar = () => { if (jogo || preso || recarga > 0) return; if (!trava) { recarga = 0.4; cb.diz('Chega perto de um boi', 'info'); return; } const d = Math.hypot(trava.x - P.x, trava.z - P.z); jogo = { q: trava, k: 0, ok: d < alcance(trava) }; recarga = 0.9; audio.whip(); };
 
-  let vt = 0, livre = false, parado = false, morto = false, raf = 0, ant = performance.now(), th = 0, casco = 0, lento = 16, nq = 0; cam.position.set(INICIO.x, 5, INICIO.z + 9);
+  let vt = 0, livre = false, parado = false, morto = false, raf = 0, ant = performance.now(), th = 0, casco = 0, lento = 16, nq = 0, jan = 0, nivelP = 0, fixo = false; cam.position.set(INICIO.x, 5, INICIO.z + 9);
   const mede = () => { const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; mede(); const ro = new ResizeObserver(mede); ro.observe(el);
-  const laco = (n: number) => { if (morto) return; raf = requestAnimationFrame(laco); const ms = n - ant; ant = n; const dt = Math.min(0.05, ms / 1000); if (document.hidden) return; lento += (Math.min(ms, 200) - lento) * 0.04; if (++nq % 90 === 0 && lento > 34) { if (dpr > 0.8) { dpr = Math.max(0.8, dpr - 0.3); R.setPixelRatio(dpr); mede(); } else scene.traverse((x) => { const l = x as THREE.DirectionalLight; if (l.isDirectionalLight) l.castShadow = false; }); lento = 16; }
+  const laco = (n: number) => { if (morto) return; raf = requestAnimationFrame(laco); const ms = n - ant; ant = n; const dt = Math.min(0.05, ms / 1000); if (document.hidden) return; lento += (Math.min(ms, 400) - lento) * 0.08; jan += ms; if (++nq >= 8 && jan > 1400 && !fixo) { const med = jan / nq; nq = 0; jan = 0; if (med > 30 && nivelP < 4) { nivelP++; dpr = Math.min(dpr, [1, 0.85, 0.7, 0.55][nivelP - 1]); if (med > 90) { nivelP = Math.max(nivelP, 3); dpr = Math.min(dpr, 0.6); } R.setPixelRatio(dpr); mede(); if (nivelP >= 2) { scene.traverse((x) => { const l = x as THREE.DirectionalLight; if (l.isDirectionalLight) l.castShadow = false; }); L.alivia(nivelP - 1); } } }
     if (!parado) { passo(dt); if (P.v > 4 && (casco -= dt) < 0) { casco = 4.6 / P.v; audio.hoof(); } } quadro(dt); if (vit && !livre) { vt += dt; const a = 0.25 + Math.sin(vt * 0.22) * 0.42, d = Math.max(12.5, 8.9 / cam.aspect); cam.position.set(-20.7 - Math.cos(a) * d, 2.9, 27.2 + Math.sin(a) * d); cam.lookAt(-20.7, cam.aspect < 0.8 ? -0.11 * d : 0.4, 27.2); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); } } if ((th += dt) > 0.09) { th = 0; hud(); } R.render(scene, cam); };
   raf = requestAnimationFrame(laco);
   return {
@@ -115,6 +116,6 @@ export async function criaPraca(el: HTMLElement, cb: Cb, o: { quality: 'high' | 
     sai(id) { const g = gente.get(id); if (!g) return; if (g.ac) some(g.ac); some(g.nome); if (g.r) scene.remove(g.r.group); gente.delete(id); },
     mexe(l) { l.forEach(([id, x, z, r, v, w]) => { const g = gente.get(id); if (!g) return; g.tx = x; g.tz = z; g.tr = r; g.o.v = v; g.o.w = w; if (Math.hypot(x - g.o.x, z - g.o.z) > 25) { g.o.x = x; g.o.z = z; } }); },
     dispose() { morto = true; cancelAnimationFrame(raf); ro.disconnect(); scene.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh || (x as THREE.Points).isPoints) { m.geometry?.dispose(); } }); R.dispose(); R.domElement.remove(); },
-    debug: { P, bois, dour, gente, info: () => ({ ...R.info.render, ms: Math.round(lento), n: gente.size }), cam(p: number[], a: number[], f = 55) { livre = true; cam.position.set(p[0], p[1], p[2]); cam.lookAt(a[0], a[1], a[2]); cam.fov = f; cam.updateProjectionMatrix(); }, solta() { livre = false; }, para(b: boolean) { parado = b; }, passo(n: number) { for (let i = 0; i < n; i++) passo(1 / 30); }, get preso() { return !!preso; }, camR: () => camR },
+    debug: { fixa(d: number) { fixo = true; dpr = d; R.setPixelRatio(d); mede(); }, P, bois, dour, gente, info: () => ({ ...R.info.render, ms: Math.round(lento), dpr, nivelP, n: gente.size }), cam(p: number[], a: number[], f = 55) { livre = true; cam.position.set(p[0], p[1], p[2]); cam.lookAt(a[0], a[1], a[2]); cam.fov = f; cam.updateProjectionMatrix(); }, solta() { livre = false; }, para(b: boolean) { parado = b; }, passo(n: number) { for (let i = 0; i < n; i++) passo(1 / 30); }, get preso() { return !!preso; }, camR: () => camR },
   };
 }

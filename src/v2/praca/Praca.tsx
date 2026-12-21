@@ -4,6 +4,7 @@ import { HOODS } from '../data';
 import { audio } from '../barragem/audio';
 import { openWhatsApp } from '../shareKit';
 import { appHome, readGuest, saveGuest, track } from '../track';
+import { ehCelular } from '../laco/leve';
 import { ACENOS, criaPraca, ouro, type Hud, type PracaGame } from './engine';
 import { FESTA } from './lugar';
 import { ligaPraca, type Placar } from './net';
@@ -11,7 +12,7 @@ import { ligaPraca, type Placar } from './net';
 const LINK = 'https://sobradinho.online/praca'; const K = 'so_praca_v1';
 const lido = () => { try { return Number(localStorage.getItem(K)) | 0; } catch { return 0; } };
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-const qualidade = (): 'high' | 'low' | null => { try { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return null; const m = (navigator as unknown as { deviceMemory?: number }).deviceMemory, c = navigator.hardwareConcurrency || 4; const q = new URLSearchParams(window.location.search).get('quali'); if (q === 'low' || q === 'high') return q; return (m && m <= 3) || c <= 4 ? 'low' : 'high'; } catch { return null; } };
+const qualidade = (): 'high' | 'low' | null => { try { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return null; const m = (navigator as unknown as { deviceMemory?: number }).deviceMemory, c = navigator.hardwareConcurrency || 4; const q = new URLSearchParams(window.location.search).get('quali'); if (q === 'low' || q === 'high') return q; /* celular é SEMPRE modo leve: Android barato também tem 8 núcleos */ return ehCelular() || (m && m <= 4) || c <= 4 ? 'low' : 'high'; } catch { return null; } };
 
 export const Praca: React.FC = () => {
   const box = useRef<HTMLDivElement>(null), game = useRef<PracaGame | null>(null), rede = useRef<ReturnType<typeof ligaPraca> | null>(null);

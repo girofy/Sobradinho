@@ -89,14 +89,14 @@ const Laco3D: React.FC<{ onDone: (r: LacoEnd) => void; onExit: () => void; onLoa
       {phase !== 'intro' && (
         <>
           <div className="absolute left-0 right-0 top-0 px-3 flex items-start justify-between pointer-events-none" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}>
-            <div className="flex gap-0.5 rounded-2xl bg-[#0B1F4D]/70 backdrop-blur-md px-2 py-1.5" aria-label={`${hud.ropes} cordas`}>{Array.from({ length: Math.max(5, hud.ropes) }, (_, i) => <Coil key={i} on={i < hud.ropes} />)}</div>
+            <div className="flex gap-0.5 rounded-2xl bg-[#0B1F4D]/70 px-2 py-1.5" aria-label={`${hud.ropes} cordas`}>{Array.from({ length: Math.max(5, hud.ropes) }, (_, i) => <Coil key={i} on={i < hud.ropes} />)}</div>
             <div className="text-center">
               <p key={hud.score} className="text-[44px] leading-none font-extrabold text-white tabular-nums" style={{ textShadow: '0 2px 12px rgba(11,31,77,.7)', animation: 'tIn .25s both' }}>{hud.score}</p>
               <p className="text-[11px] font-extrabold tracking-[0.2em] text-white" style={{ textShadow: '0 1px 6px rgba(11,31,77,.8)' }}>PONTOS</p>
             </div>
             <div className="flex gap-2 pointer-events-auto">
-              <button onClick={() => { setMode(audio.cycleMode()); }} aria-label="Som" className="w-10 h-10 rounded-full bg-[#0B1F4D]/70 backdrop-blur-md text-white flex items-center justify-center"><AudioIcon className="w-5 h-5" /></button>
-              <button onClick={() => { haptic(); onExit(); }} aria-label="Sair" className="w-10 h-10 rounded-full bg-[#0B1F4D]/70 backdrop-blur-md text-white flex items-center justify-center"><X className="w-5 h-5" /></button>
+              <button onClick={() => { setMode(audio.cycleMode()); }} aria-label="Som" className="w-10 h-10 rounded-full bg-[#0B1F4D]/70 text-white flex items-center justify-center"><AudioIcon className="w-5 h-5" /></button>
+              <button onClick={() => { haptic(); onExit(); }} aria-label="Sair" className="w-10 h-10 rounded-full bg-[#0B1F4D]/70 text-white flex items-center justify-center"><X className="w-5 h-5" /></button>
             </div>
           </div>
           <div className="absolute left-0 right-0 flex flex-col items-center gap-1.5 pointer-events-none" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 92px)' }}>
