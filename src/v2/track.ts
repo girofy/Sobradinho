@@ -56,7 +56,7 @@ export const appHome = () => `${window.location.origin}${window.location.hostnam
 
 /** Link com o cartão dentro, o código de quem convidou (se tiver conta) e o rastro do aparelho. */
 export function shareLink(payload?: Payload, code?: string): string {
-  const u = new URL(`${window.location.origin}${import.meta.env.BASE_URL}`);
+  const u = new URL(appHome());
   if (code) u.searchParams.set('c', code);
   u.searchParams.set('r', shortRef());
   if (payload) u.searchParams.set('x', encodePayload(payload));
@@ -96,7 +96,7 @@ export function readArrival(): Arrival | null {
 export function clearArrival() { try { sessionStorage.removeItem(K_ARRIVAL); } catch { /* ok */ } }
 
 // ---------- Eventos ----------
-export type EventKind = 'open' | 'share' | 'vote_daily' | 'pass' | 'quiz_done' | 'join' | 'pass_open' | 'game_play' | 'game_done' | 'cta_conta' | 'game_view' | 'game_quit' | 'game_load';
+export type EventKind = 'open' | 'share' | 'vote_daily' | 'pass' | 'quiz_done' | 'join' | 'pass_open' | 'game_play' | 'game_done' | 'cta_conta' | 'game_view' | 'game_quit' | 'game_load' | 'porta';
 
 export function track(kind: EventKind, meta?: Record<string, string | number | boolean>, hood?: string) {
   try {

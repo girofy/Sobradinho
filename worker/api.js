@@ -1,5 +1,5 @@
 // API do viral (ingresso, placar, Copa, medição) em Cloudflare D1. Sem Supabase, sem SQL na mão.
-const KINDS = new Set(['open', 'share', 'vote_daily', 'pass', 'pass_open', 'quiz_done', 'join', 'game_play', 'game_done', 'cta_conta', 'game_view', 'game_quit', 'game_load']);
+const KINDS = new Set(['open', 'share', 'vote_daily', 'pass', 'pass_open', 'quiz_done', 'join', 'game_play', 'game_done', 'cta_conta', 'game_view', 'game_quit', 'game_load', 'porta']);
 const MAX_SCORE = 20000;
 const BAD = /(porra|caralh|puta|viad[oa]|buceta|merda|fdp|arrombad|piroca|vsf|vtnc)/i;
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
@@ -9,7 +9,7 @@ const OFF = 3 * 3600; // Bahia = UTC-3
 const day = (col) => `date(${col}/1000 - ${OFF}, 'unixepoch')`;
 // Placar da semana: melhor pontuação de cada aparelho em cada dia (1 linha por aparelho e dia). Zera sozinho toda segunda.
 const DIA_SQL = 'CREATE TABLE IF NOT EXISTS laco_dia (device TEXT NOT NULL, day TEXT NOT NULL, hood TEXT NOT NULL, best INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, ts INTEGER, PRIMARY KEY (device, day))';
-let diaPronto = false;
+let diaPronto = false, votoPronto = false;
 
 export async function handleApi(request, env, url) {
   const p = url.pathname;
@@ -34,6 +34,20 @@ export async function handleApi(request, env, url) {
       .bind(device, now, str(body.name, 30), hood, int(body.days, 0, 7), str(body.ref, 12) || null).run();
     const row = await db.prepare('SELECT seq, (SELECT COUNT(*) FROM pass) AS total FROM pass WHERE device = ?').bind(device).first();
     return json({ seq: row.seq, total: row.total });
+  }
+
+  // Pergunta do dia: 1 voto por aparelho por dia, com ou sem conta. Só devolve a soma, nunca quem votou.
+  if (p === '/api/voto') {
+    if (!votoPronto) { await db.prepare('CREATE TABLE IF NOT EXISTS voto (day TEXT NOT NULL, device TEXT NOT NULL, opt TEXT NOT NULL, hood TEXT, ts INTEGER, PRIMARY KEY (day, device))').run(); votoPronto = true; }
+    const dia = str(post ? body.day : url.searchParams.get('day'), 12); if (!/^[0-9-]{6,12}$/.test(dia)) return json({ error: 'dados invalidos' }, 400);
+    if (post) {
+      const device = str(body.device, 80), opt = str(body.option, 80);
+      const hoje = new Date(now - OFF * 1000).toISOString().slice(0, 10);
+      if (device.length < 8 || !opt || dia !== hoje) return json({ error: 'dados invalidos' }, 400);
+      await db.prepare('INSERT INTO voto (day, device, opt, hood, ts) VALUES (?,?,?,?,?) ON CONFLICT(day, device) DO NOTHING').bind(dia, device, opt, str(body.hood, 30) || null, now).run();
+    }
+    const r = await db.prepare("SELECT opt AS option_text, COALESCE(hood,'') AS hood, COUNT(*) AS votes FROM voto WHERE day = ? GROUP BY opt, hood").bind(dia).all();
+    return json({ rows: r.results });
   }
 
   if (p === '/api/board') {

@@ -10,7 +10,7 @@ import { inviteCodeFor } from '../../lib/growth';
 import { nativeShare, openWhatsApp } from '../shareKit';
 import { type Payload, readGuest, saveGuest, shareLink, track } from '../track';
 import { HOODS } from '../data';
-import { type DailyResults, fetchDailyResults, pct, savePendingDaily, verdict, withMyVote } from '../viral';
+import { type DailyResults, castDaily, fetchDailyResults, pct, savePendingDaily, verdict, withMyVote } from '../viral';
 
 export interface PollResults {
   /** porcentagem por opção, na mesma ordem das opções */
@@ -191,17 +191,17 @@ export const DailyQuestion: React.FC = () => {
       </div>
       <PollView big kicker={q.kicker} question={q.q} options={options} myVote={myVote} unlockAt={DAILY_UNLOCK_AT} results={results}
         challengeLink={(mine) => shareLink({ t: 'vote', n: state.me.name.split(' ')[0], h: state.me.hood, q: day, a: mine }, inviteCodeFor(state.me.name))}
-        onVote={(id) => { track('vote_daily', { member: true }, state.me.hood); actions.voteDaily(day, options.find((o) => o.id === id)!.text); }}
+        onVote={(id) => { track('vote_daily', { member: true }, state.me.hood); void castDaily(day, options.find((o) => o.id === id)!.text, state.me.hood); actions.voteDaily(day, options.find((o) => o.id === id)!.text); }}
         onDefend={(mine) => openComposer('texto', `${q.kicker}: ${q.q}\nVotei "${mine}" porque `)} />
     </section>
   );
 };
 
 /** Pergunta do dia na tela de entrada: vota sem conta, vê a cidade na hora, desafia um amigo e só depois cria a conta. */
-export const GuestDailyQuestion: React.FC<{ onEnter: () => void; friend?: Extract<Payload, { t: 'vote' }> | null }> = ({ onEnter, friend }) => {
+export const GuestDailyQuestion: React.FC<{ friend?: Extract<Payload, { t: 'vote' }> | null }> = ({ friend }) => {
   const day = todayKey();
   const q = useMemo(() => dailyFor(day), [day]);
-  const [mine, setMine] = useState<string | null>(null);
+  const [mine, setMine] = useState<string | null>(() => { try { const v = JSON.parse(localStorage.getItem('so_voto_v1') || 'null'); return v?.day === day ? v.opt : null; } catch { return null; } });
   const [res, setRes] = useState<DailyResults | null>(null);
   const [who, setWho] = useState(() => readGuest());
   const [note, setNote] = useState('');
@@ -214,9 +214,13 @@ export const GuestDailyQuestion: React.FC<{ onEnter: () => void; friend?: Extrac
     setMine(t);
     savePendingDaily(day, t);
     track('vote_daily', { member: false }, who.hood || undefined);
-    const r = await fetchDailyResults(day).catch(() => null);
-    if (r) setRes(withMyVote(r, t, undefined, false));
+    try { localStorage.setItem('so_voto_v1', JSON.stringify({ day, opt: t })); } catch { /* ok */ }
+    const r = await castDaily(day, t, who.hood);
+    if (r) setRes(r); else { try { localStorage.removeItem('so_voto_v1'); } catch { /* ok */ } setMine(null); setFail(true); }
   };
+  const [fail, setFail] = useState(false);
+  useEffect(() => { if (mine && !res) void fetchDailyResults(day).then(setRes); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const few = !!res && res.total < 10; // com pouco voto, número inteiro: porcentagem de 2 pessoas engana
 
   const link = () => { saveGuest(who); return shareLink({ t: 'vote', n: who.name.trim().split(' ')[0], h: who.hood, q: day, a: mine ?? '' }); };
   const text = `"${q.q}"\nEu votei "${mine}". Duvido você votar igual:`;
@@ -244,11 +248,12 @@ export const GuestDailyQuestion: React.FC<{ onEnter: () => void; friend?: Extrac
               className={`relative overflow-hidden w-full min-h-[48px] px-4 rounded-xl text-left text-[15px] font-bold flex items-center justify-between gap-2 ${picked ? 'bg-blue-600 text-white' : mine ? 'bg-zinc-100 text-zinc-600' : 'bg-white ring-1 ring-zinc-200 active:scale-[.98]'}`}>
               {p !== undefined && <span aria-hidden="true" className={`absolute inset-y-0 left-0 ${picked ? 'bg-white/20' : 'bg-amber-200/70'} transition-[width] duration-700`} style={{ width: `${p}%` }} />}
               <span className="relative">{picked ? '✓ ' : ''}{t}</span>
-              {p !== undefined && <span className="relative font-extrabold tabular-nums">{p}%</span>}
+              {p !== undefined && <span className="relative font-extrabold tabular-nums">{few ? `${res!.byOption[t] ?? 0} ${(res!.byOption[t] ?? 0) === 1 ? 'voto' : 'votos'}` : `${p}%`}</span>}
             </button>
           );
         })}
       </div>
+      {fail && !mine && <p role="alert" className="mt-3 text-[14px] font-bold text-red-700">Seu voto não chegou. Vê a internet e toca de novo.</p>}
       {mine && (
         <div className="mt-3 animate-pop">
           {friendPick && <p className="text-[16px] font-extrabold">{mine === friendPick.a ? `Você e ${friendPick.n || 'seu amigo'} pensam igual. 🤝` : `Você e ${friendPick.n || 'seu amigo'} discordam. 😬 Manda ele defender o lado dele.`}</p>}
@@ -270,10 +275,7 @@ export const GuestDailyQuestion: React.FC<{ onEnter: () => void; friend?: Extrac
             {note && <p className="text-[13px] font-semibold text-emerald-700 mt-2" role="status">{note}</p>}
           </div>
 
-          <button onClick={() => { haptic('pop'); onEnter(); }} className="mt-3 w-full h-12 rounded-xl bg-zinc-950 text-white font-extrabold text-[15px] flex items-center justify-center gap-2 active:scale-[.98]">
-            <MapPin className="w-4 h-4" /> Ver o que seu bairro respondeu
-          </button>
-          <p className="text-[12px] text-zinc-500 text-center mt-1.5">Seu voto fica guardado e entra quando você criar a conta.</p>
+<p className="mt-3 text-[14px] font-bold text-zinc-600 text-center">Amanhã tem pergunta nova.</p>
         </div>
       )}
     </div>

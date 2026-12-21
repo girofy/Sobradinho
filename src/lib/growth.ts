@@ -1,4 +1,4 @@
-import { shortRef } from '../v2/track';
+import { appHome, shortRef } from '../v2/track';
 // Sistema de convites, Fundador e Verificado.
 // Hoje roda no aparelho. Com Firebase: contadores e vagas Fundador precisam de transação no servidor.
 export const FOUNDER_LIMIT = 100; // vagas do selo Fundador (ajuste aqui)
@@ -45,7 +45,7 @@ export function inviteCodeFor(name: string): string {
 }
 
 export function inviteLink(code: string): string {
-  return `${window.location.origin}${import.meta.env.BASE_URL}?c=${encodeURIComponent(code)}&r=${shortRef()}`;
+  return `${appHome()}?c=${encodeURIComponent(code)}&r=${shortRef()}`;
 }
 
 export interface GrowthStats {

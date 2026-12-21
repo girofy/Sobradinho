@@ -66,26 +66,26 @@ export function seedPosts(now: number): Post[] {
 // Regra: polêmica sobre gosto e cidade, nunca sobre pessoa, religião, cor ou partido.
 export const DAILY_QUESTIONS: { q: string; options: string[]; kicker: string }[] = [
   { kicker: 'Treta do dia', q: 'Espetinho sem farofa não é espetinho.', options: ['Verdade absoluta', 'Farofa é opcional', 'Vinagrete é que manda', 'Nem como espetinho'] },
-  { kicker: 'Consulta popular', q: 'O que mais falta em Sobradinho hoje?', options: ['Lazer pra juventude', 'Emprego', 'Saúde', 'Evento todo mês'] },
+  { kicker: 'Pergunta da cidade', q: 'O que mais falta em Sobradinho hoje?', options: ['Lazer pra juventude', 'Emprego', 'Saúde', 'Evento todo mês'] },
   { kicker: 'Resolve', q: 'Qual serviço você mais precisa e nunca acha quem faça?', options: ['Eletricista', 'Mecânico', 'Diarista', 'Frete'] },
   { kicker: 'Treta do dia', q: 'Quem nunca tomou banho no lago não é sobradinhense de verdade.', options: ['Verdade', 'Exagero', 'Tenho medo do lago', 'Prefiro piscina'] },
   { kicker: 'E se...', q: 'Se faltar luz por 3 dias, o que você faz primeiro?', options: ['Compro água e comida', 'Carrego tudo que der', 'Chamo os vizinhos', 'Durmo e deixo rolar'] },
   { kicker: 'Treta do dia', q: 'Domingo sem churrasco não é domingo.', options: ['Verdade', 'Depende do bolso', 'Domingo é de descansar', 'Prefiro peixe do lago'] },
-  { kicker: 'Consulta popular', q: 'Como você fica sabendo do que acontece na cidade?', options: ['Grupo de WhatsApp', 'Instagram', 'Rádio', 'Boca a boca'] },
+  { kicker: 'Pergunta da cidade', q: 'Como você fica sabendo do que acontece na cidade?', options: ['Grupo de WhatsApp', 'Instagram', 'Rádio', 'Boca a boca'] },
   { kicker: 'Treta do dia', q: 'Bom dia com imagem de flor no grupo: você manda ou ignora?', options: ['Mando sempre', 'Ignoro', 'Só pra família', 'Saio do grupo'] },
-  { kicker: 'Consulta popular', q: 'Emprego em Sobradinho: como está?', options: ['Difícil demais', 'Só com indicação', 'Depende da área', 'Tem, mas paga pouco'] },
+  { kicker: 'Pergunta da cidade', q: 'Emprego em Sobradinho: como está?', options: ['Difícil demais', 'Só com indicação', 'Depende da área', 'Tem, mas paga pouco'] },
   { kicker: 'Treta do dia', q: 'Ventilador ou ar-condicionado: o que salva do calor?', options: ['Ventilador, sempre', 'Ar-condicionado', 'Banho de lago', 'Sombra e água gelada'] },
   { kicker: 'Resolve', q: 'Você já comprou ou vendeu algo usado por WhatsApp?', options: ['Já, várias vezes', 'Só comprei', 'Só vendi', 'Tenho medo de golpe'] },
-  { kicker: 'Consulta popular', q: 'Se a cidade ganhasse uma coisa amanhã, qual seria?', options: ['Cinema', 'Praça nova', 'Wi-fi grátis na praça', 'Feira cultural'] },
+  { kicker: 'Pergunta da cidade', q: 'Se a cidade ganhasse uma coisa amanhã, qual seria?', options: ['Cinema', 'Praça nova', 'Wi-fi grátis na praça', 'Feira cultural'] },
   { kicker: 'Treta do dia', q: 'Pior coisa de Sobradinho: o calor, a falta de lazer ou a fofoca?', options: ['O calor', 'Falta de lazer', 'A fofoca', 'Nada, aqui é perfeito'] },
   { kicker: 'Treta do dia', q: 'Cidade pequena, todo mundo se conhece. Isso é...', options: ['Bom', 'Ruim', 'Depende do dia', 'Fofoca garantida'] },
   { kicker: 'E se...', q: 'Você tem água guardada em casa pra 3 dias?', options: ['Tenho de sobra', 'Mais ou menos', 'Nem pensei nisso', 'Moro com a caixa cheia'] },
   { kicker: 'Treta do dia', q: 'Paredão, vaquejada ou pé de serra: o que mais anima Sobradinho?', options: ['Paredão', 'Vaquejada', 'Forró pé de serra', 'Tudo junto'] },
-  { kicker: 'Consulta popular', q: 'Você pretende ficar em Sobradinho nos próximos 5 anos?', options: ['Vou ficar', 'Penso em sair', 'Já estou de saída', 'Volto depois'] },
+  { kicker: 'Pergunta da cidade', q: 'Você pretende ficar em Sobradinho nos próximos 5 anos?', options: ['Vou ficar', 'Penso em sair', 'Já estou de saída', 'Volto depois'] },
   { kicker: 'Treta do dia', q: 'Quem manda no grupo do bairro?', options: ['O fofoqueiro', 'O vendedor', 'O do bom dia', 'Eu, claro'] },
   { kicker: 'Resolve', q: 'Você indicaria hoje um profissional da cidade pra um amigo?', options: ['Indicaria sim', 'Já indiquei', 'Não conheço nenhum', 'Só pagando'] },
   { kicker: 'Treta do dia', q: 'Melhor hora do dia em Sobradinho:', options: ['Manhã cedo', 'Fim de tarde', 'Noite', 'Madrugada'] },
-  { kicker: 'Consulta popular', q: 'O que você faria com R$ 100 mil na cidade?', options: ['Abrir um negócio', 'Comprar um terreno', 'Investir em estudo', 'Fazer uma festa'] },
+  { kicker: 'Pergunta da cidade', q: 'O que você faria com R$ 100 mil na cidade?', options: ['Abrir um negócio', 'Comprar um terreno', 'Investir em estudo', 'Fazer uma festa'] },
   { kicker: 'Treta do dia', q: 'Almoço de domingo: o que não pode faltar?', options: ['Carne de sol', 'Galinha caipira', 'Feijoada', 'Peixe do lago'] },
   { kicker: 'E se...', q: 'Sem internet por um dia inteiro, você aguenta?', options: ['Tranquilo', 'Sofro', 'Fico doido', 'Vou pra rua'] },
 ];
@@ -100,19 +100,21 @@ export function dailyFor(key: string) {
   return DAILY_QUESTIONS[days % DAILY_QUESTIONS.length];
 }
 
+// Só entra número com fonte. Nacionais: serviços públicos de 3 dígitos. Coelba: canais oficiais da Neoenergia.
 export const UTILITY: { group: string; items: { label: string; phone?: string; note?: string }[] }[] = [
   { group: 'Emergência', items: [
-    { label: 'SAMU', phone: '192' },
-    { label: 'Polícia Militar', phone: '190' },
-    { label: 'Bombeiros', phone: '193' },
-    { label: 'Disque Denúncia (Direitos Humanos)', phone: '100' },
-    { label: 'Central de Atendimento à Mulher', phone: '180' },
+    { label: 'SAMU', phone: '192', note: 'Alguém passou mal ou se machucou' },
+    { label: 'Polícia Militar', phone: '190', note: 'Perigo acontecendo agora' },
+    { label: 'Bombeiros', phone: '193', note: 'Fogo, afogamento, resgate' },
+    { label: 'Defesa Civil', phone: '199', note: 'Alagamento, risco de desabar' },
   ] },
-  { group: 'Da cidade (a confirmar)', items: [
-    { label: 'Hospital / UPA', note: 'Número a confirmar pela equipe' },
-    { label: 'Prefeitura', note: 'Número a confirmar pela equipe' },
-    { label: 'Água e esgoto', note: 'Número a confirmar pela equipe' },
-    { label: 'Energia (Coelba)', note: 'Número a confirmar pela equipe' },
+  { group: 'Pedir ajuda', items: [
+    { label: 'Violência contra a mulher', phone: '180', note: 'Denúncia e orientação, 24 horas. Se o perigo é agora, ligue 190' },
+    { label: 'Criança ou idoso em risco', phone: '100', note: 'Disque Direitos Humanos' },
+    { label: 'Precisando conversar', phone: '188', note: 'CVV, apoio emocional, 24 horas' },
+  ] },
+  { group: 'Faltou luz', items: [
+    { label: 'Coelba', phone: '116', note: 'Falta de energia ou fio caído, 24 horas' },
   ] },
 ];
 

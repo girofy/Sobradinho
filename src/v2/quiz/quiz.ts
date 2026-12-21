@@ -1,7 +1,7 @@
 // "Que tipo de sobradinhense é você?": teste curto, sem cadastro, que termina num cartão para compartilhar.
 // Funciona 100% no aparelho (sem banco). O link do cartão abre direto no teste.
 import { downloadFile, quizCard } from '../shareCard';
-import { encodePayload, shortRef, track } from '../track';
+import { appHome, encodePayload, shortRef, track } from '../track';
 
 export type TypeKey = 'guardiao' | 'forro' | 'radio' | 'resolve' | 'feira' | 'raiz';
 
@@ -118,7 +118,7 @@ export function clearQuizFlag() { try { sessionStorage.removeItem(K_GO); } catch
 
 /** Link do teste. Leva o código de quem compartilhou (ou de quem convidou essa pessoa, mantendo a corrente). */
 export function quizLink(code?: string, who?: { n: string; k: TypeKey }): string {
-  const u = new URL(`${window.location.origin}${import.meta.env.BASE_URL}`);
+  const u = new URL(appHome());
   let c = code || '';
   if (!c) { try { c = localStorage.getItem(K_REF) || ''; } catch { c = ''; } }
   if (c) u.searchParams.set('c', c);

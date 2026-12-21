@@ -14,7 +14,7 @@ import { Settings, SettingsSection } from './profile/Settings';
 import { captureReferral } from '../lib/growth';
 import { captureQuizFlag } from './quiz/quiz';
 import { captureOpenPost, takeOpenPost } from './viral';
-import { appHome, captureArrival, trackJoinOnce, trackOpen } from './track';
+import { appHome, captureArrival, readArrival, trackJoinOnce, trackOpen } from './track';
 import { Painel } from './Painel';
 import { Telao } from './copa/Telao';
 const Barragem3D = React.lazy(() => import('./barragem/Barragem3D'));
@@ -23,6 +23,7 @@ const GameSheetL = React.lazy(() => import('./copa/GameSheet').then((m) => ({ de
 import { Onboarding } from './Onboarding';
 import { AuthProvider, useAuth } from './auth';
 import { Login } from './Login';
+import { Porta, readPorta } from './Porta';
 import { Logo } from './ui';
 
 const RouteView: React.FC<{ r: Route }> = ({ r }) => {
@@ -162,6 +163,9 @@ const Gate: React.FC = () => {
 export default function AppV2() {
   if (PAINEL) return <Painel />;
   if (TELAO) return <Telao />;
+  const porta = readPorta();
+  if (porta === 'jogo') { const pl = readArrival()?.payload; return <React.Suspense fallback={<div className="p-8">Carregando…</div>}><GameSheetL surface="porta" friend={pl?.t === 'laco' ? pl : null} onClose={() => { window.location.href = appHome(); }} /></React.Suspense>; }
+  if (porta) return <Porta id={porta} />;
   if (BARRAGEM && new URLSearchParams(window.location.search).get('barragem') === 'laco') { const q = new URLSearchParams(window.location.search); if (!q.has('bot') && !q.has('debug') && !q.has('skip')) return <React.Suspense fallback={<div className="p-8">Carregando…</div>}><GameSheetL surface="link" onClose={() => { window.location.href = appHome(); }} /></React.Suspense>; return <React.Suspense fallback={<div className="p-8">Carregando…</div>}><Laco3D onDone={(r) => { (window as unknown as { __end: unknown }).__end = r; }} onExit={() => { window.location.search = ''; }} bot={q.has('bot')} debug={q.has('debug')} skipIntro={q.has('skip')} dayKey={q.get('day') ?? undefined} /></React.Suspense>; }
   if (BARRAGEM) { const q = new URLSearchParams(window.location.search); return <React.Suspense fallback={<div className="p-8">Carregando…</div>}><Barragem3D onDone={(r) => { (window as unknown as { __end: unknown }).__end = r; }} onExit={() => { window.location.search = ''; }} bot={q.has('bot')} debug={q.has('debug')} quality={q.get('q') === 'low' ? 'low' : 'high'} /></React.Suspense>; }
   return (

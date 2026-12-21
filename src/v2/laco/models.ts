@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Bull, Rider } from './actors';
+import type { Coat } from './coats';
 
 type GL = { scene: THREE.Group; animations: THREE.AnimationClip[] };
 let cache: { bull: GL; horse: GL; cowboy: GL } | null = null;
@@ -84,10 +85,36 @@ function fit(inner: THREE.Group, model: THREE.Object3D, head: THREE.Object3D, le
 function clip(clips: THREE.AnimationClip[], name: string) { return clips.find((c) => c.name === name) ?? null; }
 
 // ---------- boi ----------
-export function modelBull(): Bull {
+/** Pinta a pelagem (corpo, focinho claro, chifre) e, se for malhado, desenha as manchas direto no shader: sem textura pra baixar. */
+function paint(root: THREE.Object3D, c: Coat) {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.isMesh) return;
+    m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox!; const lo = bb.min.clone(), sz = bb.getSize(new THREE.Vector3()); const big = Math.max(sz.x, sz.y, sz.z);
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach((mt) => {
+      const s = mt as THREE.MeshStandardMaterial;
+      if (s.name === 'Main') s.color.setHex(c.body); else if (s.name === 'Main_Light') s.color.setHex(c.light); else if (s.name === 'Horns' && c.horn) s.color.setHex(c.horn);
+      if (c.gold && (s.name === 'Main' || s.name === 'Horns')) { s.metalness = 0.55; s.roughness = 0.32; s.emissive.setHex(0x3a2200); }
+      if (s.name !== 'Main' || c.spot === undefined) return;
+      const spot = new THREE.Color(c.spot);
+      s.onBeforeCompile = (sh) => {
+        sh.uniforms.uLo = { value: lo }; sh.uniforms.uBig = { value: big }; sh.uniforms.uSpot = { value: spot }; sh.uniforms.uF = { value: c.freq ?? 6 }; sh.uniforms.uC = { value: c.cover ?? 0.5 };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uLo; uniform float uBig; varying vec3 vCoat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCoat = (position - uLo) / uBig;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform vec3 uSpot; uniform float uF; uniform float uC; varying vec3 vCoat;
+float cH(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
+float cN(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(cH(i),cH(i+vec3(1,0,0)),f.x),mix(cH(i+vec3(0,1,0)),cH(i+vec3(1,1,0)),f.x),f.y),mix(mix(cH(i+vec3(0,0,1)),cH(i+vec3(1,0,1)),f.x),mix(cH(i+vec3(0,1,1)),cH(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uSpot, smoothstep(1.-uC-.02, 1.-uC+.02, cN(vCoat * uF)));');
+      };
+      s.customProgramCacheKey = () => 'boi-malhado';
+    });
+  });
+}
+
+export function modelBull(coat?: Coat): Bull {
   const { root, bones, clips } = prep(cache!.bull, 'bull');
+  if (coat) paint(root, coat);
   const g = new THREE.Group(); const inner = new THREE.Group(); g.add(inner);
-  fit(inner, root, bones.Head, 3.9, 'z');
+  fit(inner, root, bones.Head, 3.9 * (coat?.size ?? 1), 'z');
   const mixer = new THREE.AnimationMixer(root);
   const gal = mixer.clipAction(clip(clips, 'Gallop')!); gal.play();
   const jumpC = clip(clips, 'Gallop_Jump'); const jump = jumpC ? mixer.clipAction(jumpC) : null;

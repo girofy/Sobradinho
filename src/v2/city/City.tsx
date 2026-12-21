@@ -8,7 +8,7 @@ import { celebrate } from '../celebrate';
 import { TopBar } from '../home/Home';
 import { DailyQuestion, PollView } from '../home/Poll';
 import { EventArt } from '../../components/EventPoster';
-import { FEATURED_EVENT, countdownLabel, eventRange } from '../../data/event';
+import { FEATURED_EVENT, countdownLabel, daysUntilEvent, eventRange } from '../../data/event';
 import { Sheet } from '../../components/ui/Sheet';
 import { ForroHook } from '../forro/ForroHook';
 import { HoodBoard } from '../forro/HoodBoard';
@@ -32,7 +32,7 @@ export const City: React.FC = () => {
   return (
     <div>
       <TopBar title={<span className="text-[26px] font-extrabold tracking-tight">Cidade</span>} />
-      <button onClick={() => { haptic(); push({ s: 'event' }); }} className="mx-3 mt-3 w-[calc(100%-24px)] rounded-[28px] bg-zinc-950 text-white p-3 flex items-center gap-4 text-left active:scale-[.99] transition-transform">
+      {daysUntilEvent() !== null && <button onClick={() => { haptic(); push({ s: 'event' }); }} className="mx-3 mt-3 w-[calc(100%-24px)] rounded-[28px] bg-zinc-950 text-white p-3 flex items-center gap-4 text-left active:scale-[.99] transition-transform">
         <div className="w-24 shrink-0 rounded-2xl overflow-hidden"><EventArt /></div>
         <div className="flex-1 min-w-0">
           <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-amber-300">Próximo evento</p>
@@ -41,7 +41,7 @@ export const City: React.FC = () => {
           <p className="mt-2 inline-flex h-7 px-3 rounded-full bg-amber-300 text-zinc-950 text-[13px] font-extrabold items-center">{countdownLabel()}</p>
         </div>
         <ChevronRight className="w-6 h-6 text-white/50 shrink-0" />
-      </button>
+      </button>}
 
       <div className="grid grid-cols-2 gap-3 p-3">
         {TILES.map(({ id, label, sub, Icon, bg }, i) => (
@@ -169,14 +169,14 @@ export const Agenda: React.FC = () => {
     <Screen title="Agenda" onBack={back}>
       <div className="p-3 space-y-3">
         <Photo slot="feira" alt="Feira de Sobradinho" fallback={null} className="w-full h-44 rounded-[24px]" />
-        <button onClick={() => push({ s: 'event' })} className="w-full rounded-[24px] bg-zinc-950 text-white p-3 flex gap-4 text-left">
+        {daysUntilEvent() !== null && <button onClick={() => push({ s: 'event' })} className="w-full rounded-[24px] bg-zinc-950 text-white p-3 flex gap-4 text-left">
           <div className="w-28 shrink-0 rounded-2xl overflow-hidden"><EventArt /></div>
           <div className="py-2">
             <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-amber-300">Destaque</p>
             <p className="text-xl font-extrabold mt-1">{FEATURED_EVENT.title}</p>
             <p className="text-sm text-white/60 mt-1">{whenLabel()}{FEATURED_EVENT.place ? ` · ${FEATURED_EVENT.place}` : ''} · {countdownLabel()}</p>
           </div>
-        </button>
+        </button>}
         <div className="rounded-[24px] bg-orange-50 ring-1 ring-orange-100 p-5">
           <p className="text-[17px] font-extrabold">Vai ter festa, culto, jogo ou feira?</p>
           <p className="text-[15px] text-zinc-600 mt-1">Divulgue de graça. A equipe confere e coloca na agenda.</p>

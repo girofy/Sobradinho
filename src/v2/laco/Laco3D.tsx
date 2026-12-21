@@ -26,7 +26,7 @@ const CSS = `
 `;
 
 /** "Laço na Barragem": arraste até o boi, solte pra laçar, bata na tela pra puxar. */
-const Laco3D: React.FC<{ onDone: (r: LacoEnd) => void; onExit: () => void; onLoaded?: (ms: number, ok: boolean) => void; bot?: boolean; debug?: boolean; quality?: 'high' | 'low'; skipIntro?: boolean; dayKey?: string; hatColor?: number }> = ({ onDone, onExit, onLoaded, bot, debug, quality, skipIntro, dayKey, hatColor }) => {
+const Laco3D: React.FC<{ onDone: (r: LacoEnd) => void; onExit: () => void; onLoaded?: (ms: number, ok: boolean) => void; bot?: boolean; debug?: boolean; quality?: 'high' | 'low'; skipIntro?: boolean; dayKey?: string; hatColor?: number; novice?: boolean }> = ({ onDone, onExit, onLoaded, bot, debug, quality, skipIntro, dayKey, hatColor, novice }) => {
   const mount = useRef<HTMLDivElement>(null);
   const game = useRef<LacoGame | null>(null);
   const [hud, setHud] = useState<LacoHud>(HUD0);
@@ -53,7 +53,7 @@ const Laco3D: React.FC<{ onDone: (r: LacoEnd) => void; onExit: () => void; onLoa
         onMarker: (pos) => { const el2 = marker.current; if (el2) el2.style.left = `${pos * 100}%`; },
         onAim: (on, x, y, hit) => setAim((q) => (q.on === on && q.hit === hit && Math.abs(q.x - x) < 0.01 && Math.abs(q.y - y) < 0.01 ? q : { on, x, y, hit })),
         onEnd: (r) => { try { localStorage.setItem(K_TAUGHT, '1'); } catch { /* ok */ } onDone(r); },
-      }, { quality, bot, skipIntro, dayKey, hatColor, taught: taughtBefore });
+      }, { quality, bot, skipIntro, dayKey, hatColor, novice, taught: taughtBefore });
     } catch { setErr('Seu aparelho não conseguiu abrir o 3D.'); return; }
     game.current = g;
     if (debug) (window as unknown as { __laco: unknown }).__laco = g; });
@@ -115,7 +115,7 @@ const Laco3D: React.FC<{ onDone: (r: LacoEnd) => void; onExit: () => void; onLoa
       {phase === 'run' && hud.bvis && !pull.on && (
         <div className="absolute pointer-events-none" style={{ left: `${hud.bx}%`, top: `${hud.by}%` }}>
           {showTutor && <span className="absolute w-24 h-24 rounded-full border-4 border-white" style={{ left: 0, top: 24, animation: 'ping 1.2s ease-out infinite' }} />}
-          <div className="absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-full text-[12px] font-extrabold shadow-lg whitespace-nowrap" style={{ background: hud.golden ? '#F2B632' : '#fff', color: '#0B1F4D' }}>{hud.golden ? '⭐ boi dourado' : '🐂 boi'}</div>
+          {(showTutor || hud.golden) && <div className="absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-full text-[12px] font-extrabold shadow-lg whitespace-nowrap" style={{ background: hud.golden ? '#F2B632' : '#fff', color: '#0B1F4D' }}>{hud.golden ? '⭐ boi dourado' : '🐂 boi'}</div>}
         </div>
       )}
       {phase === 'run' && aim.on && (
@@ -134,7 +134,7 @@ const Laco3D: React.FC<{ onDone: (r: LacoEnd) => void; onExit: () => void; onLoa
       {/* puxada: um toque quando a barrinha passa na faixa verde */}
       {pull.on && pull.timing && (
         <div className="absolute inset-x-5 pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 34px)' }}>
-          <p className="text-center text-[34px] font-extrabold text-white mb-2" style={{ WebkitTextStroke: '2px #0B1F4D', paintOrder: 'stroke fill', animation: 'tapPulse .45s infinite' }}>{pull.timing.tries > 0 ? 'DE NOVO! TOQUE!' : 'TOQUE NA FAIXA VERDE!'}</p>
+          <p className="text-center text-[34px] font-extrabold text-white mb-2" style={{ WebkitTextStroke: '2px #0B1F4D', paintOrder: 'stroke fill', animation: 'tapPulse .45s infinite' }}>{pull.timing.tries > 0 ? 'DE NOVO! TOQUE!' : 'TOQUE NO VERDE!'}</p>
           <div className="relative h-11 rounded-2xl overflow-hidden ring-4 ring-white shadow-2xl bg-[#0B1F4D]/75">
             <div className="absolute inset-y-0 rounded-md bg-emerald-400/90" style={{ left: `${pull.timing.a * 100}%`, width: `${(pull.timing.b - pull.timing.a) * 100}%` }} />
             <div ref={marker} className="absolute top-0 bottom-0 w-2 -ml-1 rounded-full bg-white shadow-[0_0_14px_rgba(255,255,255,.9)]" style={{ left: '5%' }} />

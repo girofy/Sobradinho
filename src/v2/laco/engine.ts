@@ -1,6 +1,8 @@
 // Motor "Laço na Barragem 2.0": corrida do dia de 5 bois (os mesmos pra todo mundo), da usina ao Pé do Morro.
 // Você ARRASTA até o boi e SOLTA pra laçar; depois PUXA com UM toque na hora certa. Cada boi tem um trecho: se passar do marco, escapa.
 import * as THREE from 'three';
+import { COATS } from './coats';
+import { modelsReady } from './models';
 import { buildWorld, MORRO, TRACK_END } from '../barragem/world';
 import { createBull, createRider } from './actors';
 import { audio } from '../barragem/audio';
@@ -28,13 +30,27 @@ export interface LacoGame {
   dispose(): void; aim(nx: number, ny: number): void; release(): void; cancelAim(): void; tap(): void; skip(): void;
   debug: { setTime(x: number): void; freeze(f: boolean): void; cam(p: [number, number, number], l: [number, number, number], fov?: number): void; clearCam(): void; state(): unknown; info(): unknown; teleport(s: number): void };
 }
-export interface Options { quality?: 'high' | 'low'; bot?: boolean; taught?: boolean; skipIntro?: boolean; dayKey?: string; hatColor?: number }
+export interface Options { quality?: 'high' | 'low'; bot?: boolean; taught?: boolean; skipIntro?: boolean; dayKey?: string; hatColor?: number; novice?: boolean }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const smooth = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 const FLY = 0.42;               // tempo de voo do laço (s)
 const ROPES = 5;
 const SEG = 18;
+
+/** Bandeirinhas atravessando a pista: cor, festa e sensação de velocidade, com 2 chamadas de desenho. */
+function bunting(scene: THREE.Scene, hi: boolean) {
+  const step = hi ? 55 : 90, per = 15, rows: number[] = []; for (let s = 45; s < TRACK_END + 40; s += step) rows.push(s);
+  const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.42, 0, 0, 0.42, 0, 0, 0.42, -0.95, 0, -0.42, 0, 0, 0.42, -0.95, 0, 0, -0.62, 0, -0.42, 0, 0, 0, -0.62, 0, -0.42, -0.95, 0], 3));
+  const flags = new THREE.InstancedMesh(tri, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), rows.length * per);
+  const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 8.4, 6), new THREE.MeshLambertMaterial({ color: 0xf4efe2 }), rows.length * 2);
+  const pal = [0x0a3dff, 0xff7a1a, 0xffc83d, 0x17a56b, 0xe5336b].map((c) => new THREE.Color(c)); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
+  rows.forEach((s, r) => {
+    [-6.6, 6.6].forEach((x, k) => poles.setMatrixAt(r * 2 + k, m.makeTranslation(x, 4.2, -s)));
+    for (let i = 0; i < per; i++) { const u = (i + 0.5) / per; e.set(0, 0, (u - 0.5) * 0.35); flags.setMatrixAt(r * per + i, m.compose(p.set(-6.6 + u * 13.2, 8.2 - Math.sin(u * Math.PI) * 1.3, -s), q.setFromEuler(e), one)); flags.setColorAt(r * per + i, pal[(i + r) % pal.length]); }
+  });
+  flags.frustumCulled = poles.frustumCulled = false; scene.add(flags, poles);
+}
 
 export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options = {}): LacoGame {
   const hi = (opts.quality ?? 'high') === 'high';
@@ -53,7 +69,8 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
   scene.traverse((o: THREE.Object3D) => { const m = o as THREE.Mesh; if (m.isMesh) m.receiveShadow = true; });
   const rider = createRider(); scene.add(rider.group);
   if (opts.hatColor !== undefined) rider.group.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach((mt) => { const s = mt as THREE.MeshStandardMaterial; if (s.color && (s.name === 'HatBrown' || s.name === 'HatLightBrown')) s.color.setHex(opts.hatColor!); }); });
-  let bull = createBull(); scene.add(bull.group);
+  let bull = createBull(COATS[dayRoster(opts.dayKey ?? todayKey())[0].id]); scene.add(bull.group);
+  bunting(scene, hi);
 
   // ---------- corda (18 pedacinhos) e laço ----------
   const ropeMat = new THREE.MeshLambertMaterial({ color: 0xf0d9a0, emissive: 0x4a3a18 });
@@ -86,7 +103,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
   const dayKey = opts.dayKey ?? todayKey();
   const roster: BullDef[] = dayRoster(dayKey);
   const SEG_LEN = TRACK_END / roster.length;     // cada boi tem o seu trecho da barragem
-  let t = 0, pt = 0, runT = 0, timeScale = 1, frozen = false, ended = false, phase: 'intro' | 'run' | 'end' = opts.skipIntro ? 'run' : 'intro', hudT = 0, shake = 0, cine = 0, lastShot: string | null = null, hitstop = 0;
+  let t = 0, pt = 0, runT = 0, timeScale = 1, frozen = false, ended = false, phase: 'intro' | 'run' | 'end' = opts.skipIntro ? 'run' : 'intro', hudT = 0, shake = 0, cine = 0, lastShot: string | null = null, hitstop = 0, shotDue = false;
   let lacos = 0, perfects = 0, ropes = ROPES, ropesLost = 0, streak = 0, bestStreak = 0, level = 1;
   let idx = 0, score = 0, missRow = 0, assistUsed = false, spawnS = 13, catchF = 0, missT = 0;
   let cur: BullDef = roster[0]; let golden = cur.tier === 5; let rng = rngFor(dayKey, 0);
@@ -104,7 +121,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
 
   const segEnd = () => (idx + 1) * SEG_LEN;
   const assistOn = () => missRow >= 2;
-  const rad = () => cur.rad * (assistOn() ? 1.15 : 1);
+  const rad = () => cur.rad * (assistOn() ? 1.15 : 1) * (opts.novice ? 1.25 : 1);   // primeira corrida da vida: laço mais generoso
   const gapTarget = () => 11 + cur.tier * 0.9;
   const guideOn = () => throws < 3 || idx <= 1;
   const latAt = (ph: number) => cur.flip > 0 ? (Math.floor(ph / cur.flip) % 2 ? 1 : -1) * cur.swerve : Math.sin(ph * cur.swerveW) * cur.swerve;
@@ -112,13 +129,13 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
 
   function say(text: string, kind: BannerKind, sub?: string) { cb.onBanner(text, kind, sub); }
   function tintBull(g: THREE.Object3D, d: BullDef) {
-    if (!d.tint) return; const c = new THREE.Color(d.tint.color); const tn = d.tint;
+    if (!d.tint || modelsReady()) return; const c = new THREE.Color(d.tint.color); const tn = d.tint;
     g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach((mt) => { const s = mt as THREE.MeshStandardMaterial; if (s.color) s.color.lerp(c, tn.amt); if (s.emissive && tn.glow !== undefined) s.emissive.setHex(tn.glow); }); });
   }
   function announce() { say(cur.tier === 5 ? 'O DOURADO!' : cur.name.toUpperCase(), cur.tier === 5 ? 'perfect' : 'level', `${TIER_NAME[cur.tier]} · boi ${idx + 1} de ${roster.length}`); }
   function spawnBull(gap: number) {
-    scene.remove(bull.group); bull = createBull(); scene.add(bull.group);
-    cur = roster[idx]; golden = cur.tier === 5; level = idx + 1; rng = rngFor(dayKey, idx);
+    scene.remove(bull.group); cur = roster[idx]; bull = createBull(COATS[cur.id]); scene.add(bull.group);
+    golden = cur.tier === 5; level = idx + 1; rng = rngFor(dayKey, idx);
     B.s = R.s + gap; spawnS = B.s; B.x = 0; B.state = 'run'; B.fallT = 0; B.mode = 'cruise'; B.modeT = 2.2; B.v = R.v; B.ph = 0;
     tintBull(bull.group, cur); audio.moo(); announce();
   }
@@ -190,7 +207,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
 
   // ---------- puxada: UM toque quando a barra passa na faixa verde ----------
   let pullSig = '';
-  const zoneHalf = () => (cur.zone / 2) * (throwSt.assisted ? 1.2 : 1);
+  const zoneHalf = () => (cur.zone / 2) * (throwSt.assisted ? 1.2 : 1) * (opts.novice ? 1.25 : 1);
   function pullPick() { pull.zc = 0.3 + rng() * 0.4; pullSig = ''; }
   function pullStart() { pull.on = true; pull.t = 0; pull.tries = 0; pull.pos = 0.05; pull.dir = 1; pull.last = t; pullPick(); }
   function pullEnd() { pull.on = false; throwSt.on = false; pullSig = ''; cb.onPull({ on: false, v: 0, need: 1, danger: false }); audio.muffle(false); }
@@ -205,7 +222,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
     B.state = 'fall'; B.fallT = 0; timeScale = 0.28; shake = 0.9; hitstop = 0.09; audio.whip(); audio.cheer(); if (perfect) audio.perfect();
     say(`+${pts}`, perfect || cur.tier === 5 ? 'perfect' : 'catch', perfect ? `LAÇO PERFEITO · ${cur.name}` : `${cur.name} laçado`);
     for (let k = 0; k < 60; k++) emit(B.x + (Math.random() - 0.5) * 1.5, 1 + Math.random(), -B.s, (Math.random() - 0.5) * 9, 3 + Math.random() * 6, (Math.random() - 0.5) * 9, CONF[k % 6], 1.6);
-    setTimeout(() => { if (!ended) lastShot = snap(); }, 500);
+    shotDue = true;
   }
   function pullMiss(timeout: boolean) {
     pull.tries++; missRow++; shake = Math.max(shake, 0.5); audio.hit(false);
@@ -234,16 +251,16 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
       B.v += (vb - B.v) * Math.min(1, dt * 3); B.s += B.v * dt; B.ph += dt;
       B.x += (latAt(B.ph) - B.x) * Math.min(1, dt * 4);
     } else if (B.state === 'fall') {
-      B.fallT += dt; B.v = Math.max(0, B.v - dt * 30); B.s += B.v * dt;
-      if (B.fallT > 2.4) { nextBull(); if (ended) return; }
+      B.fallT += dt; B.v += (6.5 - B.v) * Math.min(1, dt * 4); B.s += B.v * dt; B.x += (1.45 - B.x) * Math.min(1, dt * 5);
+      if (B.fallT > 2.1) { nextBull(); if (ended) return; }
     }
     // passou do marco do trecho sem ser laçado: escapa
     if (B.state === 'run' && B.s > end && !pull.on && !(throwSt.on && throwSt.res === 'idle')) { escapeBull(); if (ended) return; }
     // vaqueiro persegue sozinho
     const gap = B.s - R.s;
-    const vR = B.state === 'tow' ? B.v + 1.5 : B.v + clamp((gap - gapTarget()) * 0.7, -6, 9);
-    R.v += (vR - R.v) * Math.min(1, dt * 2.2); R.s += R.v * dt;
-    R.x += ((B.state === 'run' ? B.x * 0.35 : 0) - R.x) * Math.min(1, dt * 2);
+    const vR = B.state === 'tow' ? B.v + 1.5 : B.state === 'fall' ? B.v + clamp((gap - 1.6) * 3, -6, 16) : B.v + clamp((gap - gapTarget()) * 0.7, -6, 9);
+    R.v += (vR - R.v) * Math.min(1, dt * (B.state === 'fall' ? 7 : 2.2)); R.s += R.v * dt;
+    R.x += ((B.state === 'run' ? B.x * 0.35 : B.state === 'fall' ? -1.9 : 0) - R.x) * Math.min(1, dt * (B.state === 'fall' ? 4 : 2));
 
     // laço em voo
     if (throwSt.on) {
@@ -307,7 +324,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
     if (!last) last = now; const real = Math.min(0.05, (now - last) / 1000); last = now;
     frames++; slow = slow * 0.95 + real * 0.05;
     if (frames % 120 === 0 && slow > 0.036 && dpr > 1) { dpr = Math.max(1, dpr - 0.35); renderer.setPixelRatio(dpr); renderer.setSize(w, h); }
-    const target = B.state === 'fall' && B.fallT < 1.1 ? 0.3 : 1;
+    const target = B.state === 'fall' && B.fallT < 0.3 ? 0.35 : 1;
     timeScale += (target - timeScale) * Math.min(1, real * 7);
     const dt = hitstop > 0 ? 0 : real * timeScale; hitstop = Math.max(0, hitstop - real);
     if (!frozen) { if (!ended) step(dt); else { t += dt; R.v = Math.max(0, R.v - dt * 14); R.s += R.v * dt; B.s += Math.max(0, B.v) * dt * 0.5; } world.update(t, dt, -R.s); }
@@ -318,7 +335,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
     rider.update(t, phase === 'run' || ended ? R.v : 0, wind, pull.on ? 0.55 + 0.1 * Math.sin(t * 9) : 0);
     bull.group.position.set(B.x, 0, -B.s); bull.group.visible = B.state !== 'gone';
     bull.group.rotation.y = pull.on ? Math.sin(t * 14) * 0.12 : 0;
-    bull.update(t, phase === 'run' || ended ? B.v : 0, B.state === 'fall' ? Math.min(1, B.fallT / 0.8) : 0);
+    bull.update(t, phase === 'run' || ended ? B.v : 0, 0);
 
     if (phase === 'run' && !ended && !frozen) { if (Math.random() < real * 22) emit(R.x + (Math.random() - 0.5) * 0.8, 0.15, -R.s + 1.5, (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), 3 + Math.random() * 2, 0xd9c7a3, 0.6); if (B.state === 'run' && Math.random() < real * 24) emit(B.x + (Math.random() - 0.5) * 0.9, 0.15, -B.s + 1.6, (Math.random() - 0.5) * 1.4, 0.9 + Math.random(), 3.5 + Math.random() * 2, 0xe0cfaa, 0.7); }
     // corda e laço
@@ -332,7 +349,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; pts[i].copy(start).lerp(end, u); pts[i].y += Math.sin(u * Math.PI) * 0.7 * (1 - kk) - (0.5 * Math.sin(u * Math.PI)); }
       drawRope(pts);
       loop.visible = true; loop.position.copy(end); loop.rotation.set(Math.PI / 2 - 0.5 * (1 - kk), 0, 0); loop.scale.setScalar(Math.max(0.15, throwSt.radius * smooth(kk * 1.3) * (1 - retract * 0.9)));
-    } else if (pull.on || (throwSt.on && throwSt.res === 'catch')) {
+    } else if (pull.on || B.state === 'fall' || (throwSt.on && throwSt.res === 'catch')) {
       const tension = pull.on ? 0.72 + 0.2 * Math.sin(t * 11) : 1; const sag = (1 - tension) * 1.1;
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; pts[i].copy(hornW).lerp(neckW, u); pts[i].y -= Math.sin(u * Math.PI) * sag; pts[i].x += Math.sin(u * 9 + t * 40) * 0.025 * (1 - tension + 0.3); }
       drawRope(pts); loop.visible = true; loop.position.copy(neckW).add(tmp.set(0, 0, 0.1)); loop.rotation.set(0.2, Math.PI / 2, 0); loop.scale.setScalar(0.62);
@@ -351,14 +368,16 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
       const mx = (R.x + B.x) / 2, ms = (R.s + B.s) / 2;
       camPos.set(R.x * 0.5 + 1.6, 5.4 + (pull.on ? -0.6 : 0), -R.s + 9.4 - (pull.on ? 1.2 : 0));
       camLook.set(mx * 0.5 + 0.2, 1.3, -ms - 1.0);
-      const cineT = B.state === 'fall' && B.fallT < 1.9 ? 1 : 0; cine += (cineT - cine) * Math.min(1, real * 3.5);
-      if (cine > 0.01) { const ang = 0.5 + B.fallT * 0.6; tmp.set(B.x + Math.cos(ang) * 13, 4.6, -B.s + Math.sin(ang) * 13); camPos.lerp(tmp, cine * 0.9); tmp2.set(B.x, 0.9, -B.s); camLook.lerp(tmp2, cine); }
+      // corte seco pra frente: boi laçado e vaqueiro lado a lado, com o sol nas costas. É também a foto do cartão.
+      cine = B.state === 'fall' && B.fallT > 0.42 ? 1 : 0;
+      if (cine) { const k = smooth((B.fallT - 0.42) / 1.6); camPos.set(1.3 - k * 1.3, 2.0 + k * 0.5, -B.s - 12.4 + k * 0.8); camLook.set(-0.1, 1.7, -B.s + 2); }
     }
     camPos.x += (Math.random() - 0.5) * shake * 0.4; camPos.y += (Math.random() - 0.5) * shake * 0.3;
     camera.position.copy(camPos); camera.lookAt(camLook);
     camera.fov = phase === 'intro' ? 50 : 58 + clamp((R.v - 16) * 0.25, 0, 5) - (pull.on ? 2 : 0) - cine * 6; camera.updateProjectionMatrix();
     if (freeCam) { camera.position.copy(freeCam.p); camera.lookAt(freeCam.l); camera.fov = freeCam.fov; camera.updateProjectionMatrix(); }
     renderer.render(scene, camera);
+    if (shotDue && cine && B.fallT > 1.25) { shotDue = false; lastShot = snap(); }
 
     hudT += real;
     if (hudT > 0.08) {

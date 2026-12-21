@@ -1,7 +1,7 @@
 // Motores de espalhar: resultado na hora (com recorte por bairro), voto antes do cadastro
 // e link que abre exatamente o post que a pessoa recebeu.
-import { supabase } from '../lib/supabase';
-import { shortRef } from './track';
+import { appHome, deviceId, shortRef } from './track';
+import { apiGet, apiPost } from './api';
 
 // ---------- Resultado da Pergunta do dia ----------
 export interface DailyResults {
@@ -10,12 +10,15 @@ export interface DailyResults {
   byHood: Record<string, { total: number; byOption: Record<string, number> }>;
 }
 
-/** Precisa do supabase/05_resultado_pergunta_do_dia.sql. Sem ele, devolve null e a tela cai no modo antigo. */
-export async function fetchDailyResults(day: string): Promise<DailyResults | null> {
-  const r = await supabase.rpc('get_daily_results', { p_day: day });
-  if (r.error || !Array.isArray(r.data)) return null;
+/** Registra o voto na urna da cidade (1 por aparelho por dia, com ou sem conta) e devolve o resultado. */
+export async function castDaily(day: string, option: string, hood?: string): Promise<DailyResults | null> {
+  return tally(await apiPost('/api/voto', { device: deviceId(), day, option, hood: hood || '' }));
+}
+export async function fetchDailyResults(day: string): Promise<DailyResults | null> { return tally(await apiGet(`/api/voto?day=${encodeURIComponent(day)}`)); }
+function tally(res: { rows?: { option_text: string; hood: string; votes: number }[] } | null): DailyResults | null {
+  if (!res || !Array.isArray(res.rows)) return null;
   const out: DailyResults = { total: 0, byOption: {}, byHood: {} };
-  for (const row of r.data as { option_text: string; hood: string; votes: number }[]) {
+  for (const row of res.rows) {
     const n = Number(row.votes) || 0;
     out.total += n;
     out.byOption[row.option_text] = (out.byOption[row.option_text] ?? 0) + n;
@@ -42,7 +45,8 @@ export const pct = (part: number, total: number) => (total > 0 ? Math.round((par
 /** A frase que dá vontade de mandar no grupo: minoria provoca, maioria dá pertencimento. */
 export function verdict(mine: string, r: DailyResults): string {
   const p = pct(r.byOption[mine] ?? 0, r.total);
-  if (r.total < 5) return `Você tá entre os primeiros ${r.total} a votar hoje.`;
+  if (r.total <= 1) return 'Você é o primeiro a votar hoje. Manda pra alguém e vê se concorda.';
+  if (r.total < 5) return `Só ${r.total} pessoas votaram até agora. Você é uma delas.`;
   if (p >= 60) return `${p}% de Sobradinho tá com você.`;
   if (p <= 25) return `Só ${p}% pensa igual a você. Opinião de coragem.`;
   return `A cidade tá dividida: ${p}% votou igual a você.`;
@@ -79,7 +83,7 @@ export function takeOpenPost(): string | null {
 
 /** Link do post com o código de quem mandou (o código vai escondido no link, não no texto). */
 export function postLink(postId: string, code: string): string {
-  const u = new URL(`${window.location.origin}${import.meta.env.BASE_URL}`);
+  const u = new URL(appHome());
   if (code) u.searchParams.set('c', code);
   u.searchParams.set('r', shortRef());
   u.searchParams.set('p', postId);

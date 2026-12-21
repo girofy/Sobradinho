@@ -1,6 +1,7 @@
 // Boi nelore e vaqueiro a cavalo com galope legível: pernas de duas partes (quadril + joelho), corpo que balança, cauda e cabeça mexendo.
 import * as THREE from 'three';
 import { modelBull, modelRider, modelsReady } from './models';
+import type { Coat } from './coats';
 
 const lam = (c: number) => new THREE.MeshLambertMaterial({ color: c });
 function ell(rx: number, ry: number, rz: number, mat: THREE.Material, x = 0, y = 0, z = 0, seg = 14): THREE.Mesh {
@@ -22,8 +23,8 @@ function gallop(legs: Leg[], ph: number, amp: number) {
 
 export interface Bull { group: THREE.Group; neck: THREE.Object3D; update(t: number, v: number, fall: number): void }
 export const hoofStrike = (t: number, v: number) => Math.sin(t * Math.max(5, v * 0.55)) > 0.96;
-export function createBull(): Bull {
-  if (modelsReady()) { try { return modelBull(); } catch { /* cai no simples */ } }
+export function createBull(coat?: Coat): Bull {
+  if (modelsReady()) { try { return modelBull(coat); } catch { /* cai no simples */ } }
   return procBull();
 }
 function procBull(): Bull {

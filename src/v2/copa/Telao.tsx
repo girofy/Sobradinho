@@ -18,7 +18,7 @@ export const Telao: React.FC = () => {
     load(); const iv = window.setInterval(load, 8000);
     return () => { alive = false; window.clearInterval(iv); };
   }, []);
-  const url = `${window.location.origin}${import.meta.env.BASE_URL}?r=telao`;
+  const url = `${window.location.origin}/jogo?r=telao`;
   const hi = Math.max(1, ...(hoods ?? []).map((h) => h.points));
 
   return (

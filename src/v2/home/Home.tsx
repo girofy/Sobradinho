@@ -6,7 +6,7 @@ import { HOUSE } from '../data';
 import { Avatar, Logo, Photo, haptic } from '../ui';
 import { DailyQuestion } from './Poll';
 import { PostCard } from './PostCard';
-import { FEATURED_EVENT } from '../../data/event';
+import { FEATURED_EVENT, daysUntilEvent } from '../../data/event';
 import { InstallCard } from '../install';
 import { QuizCard } from '../quiz/Quiz';
 import { ForroHook } from '../forro/ForroHook';
@@ -59,7 +59,7 @@ const Stories: React.FC = () => {
           <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-blue-600 text-white ring-[3px] ring-white flex items-center justify-center"><Plus className="w-4 h-4" strokeWidth={3} /></span>
         </span>
       ), 'Seu post')}
-      {item('event', () => push({ s: 'event' }), (
+      {daysUntilEvent() !== null && item('event', () => push({ s: 'event' }), (
         <span className="block rounded-full p-[2.5px] bg-gradient-to-tr from-amber-400 via-orange-500 to-rose-500" style={{ width: 68, height: 68 }}>
           <span className="w-full h-full rounded-full bg-zinc-950 ring-2 ring-white flex items-center justify-center text-[30px] overflow-hidden"><Photo slot="forro" alt="" className="w-full h-full" fallback="🪗" /></span>
         </span>

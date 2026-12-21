@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Mail } from 'lucide-react';
+import { ArrowRight, Mail, Megaphone, Phone, Smile, Wrench } from 'lucide-react';
+import { goPorta, portaUrl } from './Porta';
+import { BullFace } from './laco/BullFace';
+import { dayRoster, todayKey } from './laco/daily';
 import { supabase } from '../lib/supabase';
 import { Logo, Photo, haptic } from './ui';
 import { readGrowth } from '../lib/growth';
-import { api } from './remote';
 import { Quiz } from './quiz/Quiz';
 import { clearQuizFlag, wantsQuiz } from './quiz/quiz';
 import { GuestDailyQuestion } from './home/Poll';
 import { hasOpenPost } from './viral';
-import { readArrival } from './track';
+import { appHome, readArrival } from './track';
 import { ForroHook, type FriendPass } from './forro/ForroHook';
 import { CopaHook, type FriendGame } from './copa/CopaHook';
 import { TYPES, type TypeKey } from './quiz/quiz';
@@ -24,6 +26,16 @@ const GoogleG: React.FC = () => (
 
 const inAppBrowser = /Instagram|FBAN|FBAV|FB_IAB|Line\/|MicroMessenger|TikTok|Snapchat/i.test(typeof navigator !== 'undefined' ? navigator.userAgent : '');
 
+const Door: React.FC<{ onClick?: () => void; href?: string; Icon: React.FC<{ className?: string }>; bg: string; t: string; s: string }> = ({ onClick, href, Icon, bg, t, s }) => {
+  const C = href ? 'a' : 'button';
+  return (
+    <C href={href} onClick={() => { haptic('pop'); onClick?.(); }} className="min-h-[148px] rounded-[24px] p-4 text-left text-white flex flex-col active:scale-[.97] transition-transform" style={{ background: bg }}>
+      <Icon className="w-7 h-7" /><span className="flex-1" />
+      <span className="block text-[18px] font-extrabold leading-[1.12]">{t}</span><span className="mt-1 block text-[14px] font-semibold text-white/90">{s}</span>
+    </C>
+  );
+};
+
 export const Login: React.FC = () => {
   const g = readGrowth();
   const [mode, setMode] = useState<'start' | 'in' | 'up'>('start');
@@ -33,7 +45,6 @@ export const Login: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [quiz, setQuiz] = useState(() => wantsQuiz());
-  const [members, setMembers] = useState<number | null>(null);
   const arrival = useMemo(() => readArrival(), []);
   const pl = arrival?.payload ?? null;
   const friendPass: FriendPass | null = pl?.t === 'pass' ? pl : null;
@@ -42,7 +53,6 @@ export const Login: React.FC = () => {
   const friendGame: FriendGame | null = pl?.t === 'laco' ? pl : null;
   const goEnter = () => window.setTimeout(() => document.getElementById('entrar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
   useEffect(() => { if (quiz) clearQuizFlag(); }, [quiz]);
-  useEffect(() => { api.memberCount().then(setMembers).catch(() => {}); }, []);
 
   // Se o Supabase/Google devolveu erro na URL (?error=...), mostra o motivo em vez de falhar calado.
   useEffect(() => {
@@ -57,7 +67,7 @@ export const Login: React.FC = () => {
 
   const google = async () => {
     haptic('pop'); setBusy(true); setMsg('');
-    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + import.meta.env.BASE_URL } });
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: appHome() } });
     if (error) { setBusy(false); setMsg(/provider is not enabled|unsupported provider/i.test(error.message) ? 'O login com Google ainda não foi ligado. Use o e-mail por enquanto.' : 'Não consegui abrir o Google. Tenta o e-mail.'); }
   };
 
@@ -97,31 +107,28 @@ export const Login: React.FC = () => {
         </button>
       </>
     ),
-    vote: <GuestDailyQuestion onEnter={() => document.getElementById('entrar')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} friend={friendVote} />,
+    vote: <GuestDailyQuestion friend={friendVote} />,
   };
-  const lead = friendGame ? 'game' : friendPass ? 'pass' : friendQuiz ? 'quiz' : friendVote ? 'vote' : 'game';
-  const order = [lead, ...(['game', 'pass', 'vote', 'quiz'] as const).filter((k) => k !== lead)] as ('pass' | 'quiz' | 'vote' | 'game')[];
+  // Quem veio por um desafio vê o desafio primeiro. O resto é vitrine: cada porta funciona sozinha.
+  const lead = friendGame ? 'game' : friendPass ? 'pass' : friendQuiz ? 'quiz' : friendVote ? 'vote' : null;
+  const boss = dayRoster(todayKey())[4];
 
   const input = 'w-full h-14 px-4 rounded-2xl bg-zinc-100 outline-none text-[17px] font-semibold focus:ring-2 focus:ring-blue-600';
 
   return (
     <div className="min-h-screen max-w-md mx-auto bg-white flex flex-col" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}>
       <div className="relative">
-        <Photo slot="boas-vindas" alt="Sobradinho ao entardecer" className="w-full h-[260px]" fallback={<div className="w-full h-[260px] bg-gradient-to-br from-orange-300 to-blue-700" />} />
+        <Photo slot="boas-vindas" alt="Sobradinho ao entardecer" className="w-full h-[168px]" fallback={<div className="w-full h-[168px] bg-gradient-to-br from-orange-300 to-blue-700" />} />
         <span className="absolute left-5 -bottom-8 w-16 h-16 rounded-[20px] overflow-hidden shadow-xl ring-4 ring-white"><Logo /></span>
       </div>
       <div className="px-6 pt-12 flex-1 flex flex-col">
         {hasOpenPost()
           ? <p className="self-start mb-3 min-h-8 py-1 px-3 rounded-full bg-orange-50 text-orange-700 text-[13px] font-bold flex items-center">Te mandaram um post da cidade. Entra que ele abre na hora.</p>
           : g.referredBy && <p className="self-start mb-3 h-8 px-3 rounded-full bg-blue-50 text-blue-700 text-[13px] font-bold flex items-center">Um vizinho te chamou pra cá</p>}
-        <h1 className="text-[34px] leading-[1.05] font-extrabold tracking-tight">Sobradinho,<br />num lugar só.</h1>
-        <p className="text-[16px] text-zinc-600 mt-2 leading-snug">
-          {members !== null && members >= 10
-            ? <>Já são <b className="text-zinc-900">{members} sobradinhenses</b> por aqui. Vota aí embaixo e vê o que a cidade pensa.</>
-            : <>Vota aí embaixo e vê na hora o que a cidade pensa. Leva 2 segundos.</>}
-        </p>
+        <h1 className="text-[34px] leading-[1.05] font-extrabold tracking-tight">O que você quer agora?</h1>
+        <p className="text-[16px] text-zinc-600 mt-1.5 leading-snug">Escolhe e usa. Não precisa de conta.</p>
 
-        {inAppBrowser && (
+        {inAppBrowser && mode !== 'start' && (
           <p className="mt-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-3 text-[14px] leading-snug text-amber-900">
             Você abriu pelo navegador de dentro de outro app. O Google costuma bloquear aqui. Toque nos três pontinhos e escolha <b>Abrir no navegador</b>, ou entre com e-mail.
           </p>
@@ -130,7 +137,22 @@ export const Login: React.FC = () => {
         <div className="mt-6 space-y-3">
           {mode === 'start' && (
             <>
-              {order.map((k) => <React.Fragment key={k}>{blocks[k]}</React.Fragment>)}
+              {lead && blocks[lead]}
+              {lead !== 'game' && (
+                <button onClick={() => { haptic('pop'); goPorta('jogo'); }} className="relative w-full min-h-[132px] overflow-hidden rounded-[26px] bg-[#FF7A1A] p-5 pr-[132px] text-left text-[#2A1000] active:scale-[.98] transition-transform">
+                  <span className="block text-[26px] leading-[1.04] font-extrabold tracking-tight">Laçar os bois de hoje</span>
+                  <span className="mt-1.5 block text-[15px] font-semibold leading-snug">O último é o {boss.name}. Seus pontos vão pro seu bairro.</span>
+                  <BullFace b={boss} size={136} className="absolute -right-1 bottom-0" />
+                </button>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                {lead !== 'quiz' && <Door onClick={() => goPorta('quiz')} Icon={Smile} bg="#6D3BEB" t="Que tipo de sobradinhense é você?" s="1 minuto" />}
+                <Door onClick={() => goPorta('telefones')} Icon={Phone} bg="#D92D3A" t="Telefones que salvam" s="Toca e liga" />
+                <Door href={portaUrl('servicos')} Icon={Wrench} bg="#0A3DFF" t="Achar quem resolve" s="Direto no WhatsApp" />
+                <Door href={portaUrl('criar')} Icon={Megaphone} bg="#0B7A4B" t="Divulgar meu trabalho" s="Página grátis" />
+              </div>
+              {lead !== 'vote' && blocks.vote}
+              <div className="pt-4"><h2 className="text-[22px] font-extrabold tracking-tight">Quer participar?</h2><p className="mt-1 text-[15px] text-zinc-600 leading-snug">Com conta você posta, comenta e anuncia nos classificados.</p></div>
               <button id="entrar" onClick={google} disabled={busy} className="w-full h-14 rounded-2xl bg-white ring-1 ring-zinc-300 shadow-sm text-[17px] font-extrabold flex items-center justify-center gap-3 active:scale-[.98] transition-transform disabled:opacity-60">
                 <GoogleG /> Entrar com Google
               </button>
