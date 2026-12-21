@@ -186,7 +186,7 @@ const actions = run ? (
           {friend && (
             <div className="mt-3 rounded-2xl bg-blue-50 ring-1 ring-blue-200 p-3 flex items-center gap-3 animate-pop">
               <span className="w-11 h-11 rounded-full bg-blue-600 text-white font-extrabold text-[20px] flex items-center justify-center shrink-0">{(friend.n[0] || '?').toUpperCase()}</span>
-              <div className="min-w-0"><p className="text-[15px] font-extrabold leading-tight truncate">{friend.n || 'Um vizinho'}{friend.h ? ` · ${friend.h}` : ''}</p><p className="text-[13px] text-zinc-600">laçou <b className="text-blue-700">{friend.l} {friend.l === 1 ? 'boi' : 'bois'}</b>. Consegue mais?</p></div>
+              <div className="min-w-0"><p className="text-[15px] font-extrabold leading-tight truncate">{friend.n || 'Um vizinho'}{friend.h ? ` · ${friend.h}` : ''}</p><p className="text-[13px] text-zinc-600">{friend.s ? <>fez <b className="text-blue-700">{friend.s} pontos</b></> : <>laçou <b className="text-blue-700">{friend.l} {friend.l === 1 ? 'boi' : 'bois'}</b></>}. Consegue mais?</p></div>
             </div>
           )}
           <h2 className="text-[34px] leading-[1.04] font-extrabold tracking-tight mt-1 text-[#0B1F4D]">Lace os 5 bois de hoje</h2>
