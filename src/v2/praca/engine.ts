@@ -4,7 +4,8 @@ import { audio } from '../barragem/audio';
 import { createBull, createRider, type Bull, type Rider } from '../laco/actors';
 import { COATS } from '../laco/coats';
 import { loadModels, modelBull, modelRider, modelsReady } from '../laco/models';
-import { CURRAL, LIM, montaPraca } from './lugar';
+import { CURRAL, INICIO, montaPraca } from './lugar';
+import { borda, prende } from './planta';
 import type { Outro } from './net';
 
 export const ACENOS = ['👋', '🤠', '👏', '😂', '🔥', '🐂'];
@@ -21,21 +22,24 @@ export async function criaPraca(el: HTMLElement, cb: Cb, o: { quality: 'high' | 
   const hi = o.quality === 'high'; await loadModels().catch(() => false);
   const R = new THREE.WebGLRenderer({ antialias: hi, powerPreference: 'high-performance' }); let dpr = Math.min(window.devicePixelRatio || 1, hi ? 1.75 : 1.1);
   R.setPixelRatio(dpr); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.25; R.shadowMap.enabled = hi; R.shadowMap.type = THREE.PCFSoftShadowMap; el.appendChild(R.domElement); R.domElement.style.cssText = 'display:block;width:100%;height:100%';
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, 0.2, 1600); const L = montaPraca(scene, R, hi);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, 0.5, 900); const L = montaPraca(scene, R, hi);
   const novoRider = (): Rider => (modelsReady() ? modelRider() : createRider()), novoBoi = (c: string): Bull => (modelsReady() ? modelBull(COATS[c]) : createBull(COATS[c]));
-  const eu = novoRider(); scene.add(eu.group); const P = { x: 0, z: 62, r: 0, v: 0 }; let sx = 0, sy = 0, camR = 0, t = 0;
-  { const s = new THREE.Mesh(new THREE.CircleGeometry(1.1, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: hi ? 0.28 : 0.35, depthWrite: false })); s.position.y = 0.09; s.scale.z = 1.7; eu.group.add(s); }
+  const eu = novoRider(); scene.add(eu.group); const P = { x: INICIO.x, z: INICIO.z, r: 0.06, v: 0 }; let sx = 0, sy = 0, camR = 0, t = 0, desvio = 0, desvT = -9;
+  const somT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(0.5, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const somG = new THREE.PlaneGeometry(1.7, 3.3).rotateX(-Math.PI / 2), somM = new THREE.MeshBasicMaterial({ map: somT, transparent: true, opacity: hi ? 0.55 : 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const sombra = (g: THREE.Object3D) => { const s = new THREE.Mesh(somG, somM); s.position.y = 0.04; g.add(s); }; sombra(eu.group);
 
   // ---------- física simples: círculos e caixas ----------
   const curralO = { x: CURRAL.x, z: CURRAL.z, r: CURRAL.r + 0.2 };
-  const solta = (q: { x: number; z: number }, pr: number) => { let bateu = false; for (const c of [curralO, ...L.obst] as typeof L.obst) { if (c.r) { const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz), m = c.r + pr; if (d < m) { const k = d < 0.01 ? 0 : m / d; q.x = c.x + (k ? dx * k : m); q.z = c.z + dz * k; bateu = true; } } else { const hx = c.hx! + pr, hz = c.hz! + pr, dx = q.x - c.x, dz = q.z - c.z; if (Math.abs(dx) < hx && Math.abs(dz) < hz) { if (hx - Math.abs(dx) < hz - Math.abs(dz)) q.x = c.x + Math.sign(dx || 1) * hx; else q.z = c.z + Math.sign(dz || 1) * hz; bateu = true; } } }
-    const a = LIM.x - 1, b = LIM.z - 1; if (Math.abs(q.x) > a) { q.x = Math.sign(q.x) * a; bateu = true; } if (Math.abs(q.z) > b) { q.z = Math.sign(q.z) * b; bateu = true; } return bateu; };
+  let quem = curralO as { x: number; z: number }; // último obstáculo tocado
+  const solta = (q: { x: number; z: number }, pr: number) => { let bateu = false; for (const c of [curralO, ...L.obst] as typeof L.obst) { if (c.r) { const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz), m = c.r + pr; if (d < m) { const k = d < 0.01 ? 0 : m / d; q.x = c.x + (k ? dx * k : m); q.z = c.z + dz * k; bateu = true; quem = c; } } else { const hx = c.hx! + pr, hz = c.hz! + pr, dx = q.x - c.x, dz = q.z - c.z; if (Math.abs(dx) < hx && Math.abs(dz) < hz) { if (hx - Math.abs(dx) < hz - Math.abs(dz)) q.x = c.x + Math.sign(dx || 1) * hx; else q.z = c.z + Math.sign(dz || 1) * hz; bateu = true; quem = c; } } }
+    const bx = q.x, bz = q.z; if (prende(q, 1)) { bateu = true; quem = { x: bx + (bx - q.x) * 50, z: bz + (bz - q.z) * 50 }; } return bateu; };
 
   // ---------- bois ----------
   const cores = ['rapadura', 'corisco', 'tiro-e-queda', 'sossego', 'ventania'].slice(0, hi ? 5 : 3); const bois: Boi[] = []; let rs = (Date.now() & 0xffff) + 1; const rnd = () => { rs = (rs * 16807) % 2147483647; return rs / 2147483647; };
-  const nasce = (q: Boi, longe = 26) => { for (let i = 0; i < 40; i++) { q.x = (rnd() * 2 - 1) * (LIM.x - 8); q.z = (rnd() * 2 - 1) * (LIM.z - 10); if (Math.hypot(q.x - P.x, q.z - P.z) > longe && !solta({ x: q.x, z: q.z }, 1.6)) break; } q.r = q.alvo = rnd() * 6.28; q.v = 1.5; q.st = 'solto'; q.medo = 0; q.b.group.visible = true; };
-  const cria = (c: string, ou: boolean) => { const q: Boi = { b: novoBoi(c), x: 0, z: 0, r: 0, v: 0, alvo: 0, muda: 0, st: 'fora', ouro: ou, t: 0, medo: 0, sz: 0 }; q.b.group.visible = false; scene.add(q.b.group); bois.push(q); return q; };
-  cores.forEach((c) => nasce(cria(c, false), 0)); { const q = bois[0]; q.x = 5; q.z = 40; q.r = q.alvo = 0.3; } // o primeiro já aparece na frente
+  const nasce = (q: Boi, longe = 26) => { for (let i = 0; i < 80; i++) { const a = rnd() * 6.283, d = longe + rnd() * 38; q.x = P.x + Math.cos(a) * d; q.z = P.z + Math.sin(a) * d; if (borda(q.x, q.z) > 5 && !solta({ x: q.x, z: q.z }, 1.8)) break; if (i === 79) { q.x = 11; q.z = 40; } } q.r = q.alvo = rnd() * 6.28; q.v = 1.5; q.st = 'solto'; q.medo = 0; q.b.group.visible = true; };
+  const cria = (c: string, ou: boolean) => { const q: Boi = { b: novoBoi(c), x: 0, z: 0, r: 0, v: 0, alvo: 0, muda: 0, st: 'fora', ouro: ou, t: 0, medo: 0, sz: 0 }; q.b.group.visible = false; sombra(q.b.group); scene.add(q.b.group); bois.push(q); return q; };
+  cores.forEach((c) => nasce(cria(c, false), 16)); { const q = bois[0]; q.x = INICIO.x - 3; q.z = INICIO.z - 22; q.r = q.alvo = 0.5; } // o primeiro já aparece na frente
   const dour = cria('dourado', true); const halo = new THREE.PointLight(0xffc13a, 0, 16, 1.4); scene.add(halo);
 
   // ---------- laço ----------
@@ -64,7 +68,7 @@ export async function criaPraca(el: HTMLElement, cb: Cb, o: { quality: 'high' | 
     else if (q.st === 'preso') { const dx = P.x - q.x, dz = P.z - q.z, d = Math.hypot(dx, dz); const quer = d > 4.6 ? Math.min(13, (d - 4.6) * 4 + P.v * 0.9) : 0; q.v += (quer - q.v) * Math.min(1, dt * 6); if (d > 0.1) q.r += wrap(Math.atan2(-dx, -dz) + Math.sin(t * 5) * 0.25 - q.r) * Math.min(1, dt * 7); }
     else if (q.st === 'solto') {
       const dx = q.x - P.x, dz = q.z - P.z, d = Math.hypot(dx, dz); if (d < 13 && P.v > 3.5) q.medo = 1.6; q.medo -= dt; q.muda -= dt; const max = q.ouro ? 10.4 : 7.6 + q.sz * 0.5;
-      if (q.medo > 0) { q.alvo = Math.atan2(-dx, -dz) + Math.sin(t * 1.3 + q.sz * 2) * 0.8; if (Math.abs(q.x) > LIM.x - 12 || Math.abs(q.z) > LIM.z - 12) q.alvo += wrap(Math.atan2(q.x, q.z) - q.alvo) * 0.75; q.v += (max - q.v) * Math.min(1, dt * 2.5); }
+      if (q.medo > 0) { q.alvo = Math.atan2(-dx, -dz) + Math.sin(t * 1.3 + q.sz * 2) * 0.8; if (borda(q.x, q.z) < 9) q.alvo += wrap(Math.atan2(q.x, q.z) - q.alvo) * 0.75; q.v += (max - q.v) * Math.min(1, dt * 2.5); }
       else { if (q.muda < 0) { q.muda = 2 + rnd() * 5; q.alvo += (rnd() - 0.5) * 2.4; q.sz = rnd() * 2; } q.v += ((q.sz > 1.3 ? 0 : 1.9) - q.v) * Math.min(1, dt * 2); }
       q.r += clamp(wrap(q.alvo - q.r), -dt * 3, dt * 3);
     }
@@ -73,8 +77,8 @@ export async function criaPraca(el: HTMLElement, cb: Cb, o: { quality: 'high' | 
   };
   const passo = (dt: number) => {
     t += dt; recarga -= dt; const mag = Math.min(1, Math.hypot(sx, sy)); const max = preso ? 9 : 12.2;
-    if (mag > 0.12) { const quer = camR + Math.atan2(-sx, sy); const dif = wrap(quer - P.r); P.r += clamp(dif, -dt * 3.4, dt * 3.4); P.v += (max * mag * (1 - Math.min(0.55, Math.abs(dif) * 0.35)) - P.v) * Math.min(1, dt * 2.6); } else P.v += (0 - P.v) * Math.min(1, dt * 3.8);
-    if (P.v < 0.08) P.v = 0; const ax = P.x, az = P.z; P.x -= Math.sin(P.r) * P.v * dt; P.z -= Math.cos(P.r) * P.v * dt; if (solta(P, 0.9)) { const an = Math.hypot(P.x - ax, P.z - az) / Math.max(dt, 0.001); P.v = Math.min(P.v, an + 1.5); }
+    if (mag > 0.12) { desvT -= dt; const quer = camR + Math.atan2(-sx, sy) + (desvT > 0 ? desvio : 0); const dif = wrap(quer - P.r); P.r += clamp(dif, -dt * 3.4, dt * 3.4); P.v += (max * mag * (1 - Math.min(0.55, Math.abs(dif) * 0.35)) - P.v) * Math.min(1, dt * 2.6); } else P.v += (0 - P.v) * Math.min(1, dt * 3.8);
+    if (P.v < 0.08) P.v = 0; const ax = P.x, az = P.z; P.x -= Math.sin(P.r) * P.v * dt; P.z -= Math.cos(P.r) * P.v * dt; if (solta(P, 0.9)) { const an = Math.hypot(P.x - ax, P.z - az) / Math.max(dt, 0.001); if (an < P.v * 0.55 && mag > 0.4 && desvT <= 0) { if (desvT < -2.5) desvio = wrap(Math.atan2(-(quem.x - ax), -(quem.z - az)) - P.r) > 0 ? -1.45 : 1.45; else desvio = clamp(desvio * 1.35, -2.8, 2.8); desvT = 1.2; } P.v = Math.max(Math.min(P.v, an + 1.5), desvT > 0 ? 4 : 0); } // de cara na parede: o cavalo contorna sozinho
     const au = ouro(); if (au.solto && dour.st === 'fora' && au.falta > 25 && dour.t !== -1) { nasce(dour, 18); dour.t = 0; cb.diz('O boi dourado entrou na praça!', 'info'); audio.moo(); } if (!au.solto) { if (dour.st === 'solto') { dour.st = 'fora'; dour.b.group.visible = false; cb.diz('O dourado foi embora', 'info'); } if (dour.st === 'fora') dour.t = 0; }
     const dv = dour.st; bois.forEach((q) => passaBoi(q, dt)); if (dv === 'curral' && dour.st === 'fora') dour.t = -1; // só uma vez por rodada
     halo.intensity = dour.st === 'fora' ? 0 : 45; halo.position.set(dour.x, 2.6, dour.z);
@@ -89,19 +93,20 @@ export async function criaPraca(el: HTMLElement, cb: Cb, o: { quality: 'high' | 
     const alvo = preso ?? jogo?.q ?? null; aro.visible = false; seg.visible = false; mira.visible = false;
     if (alvo) { eu.hand.getWorldPosition(A); alvo.b.neck.getWorldPosition(B); if (jogo) { B.lerpVectors(A, B, Math.min(1, jogo.k)); B.y += Math.sin(Math.min(1, jogo.k) * Math.PI) * 1.4; } desenha(A, B, preso ? 0.25 : 0.05); aro.visible = true; aro.position.copy(B); aro.rotation.set(Math.PI / 2 - (preso ? 0.5 : 0.1), 0, 0); aro.scale.setScalar(preso ? 0.5 : 0.95); }
     else if (girando) { eu.hand.getWorldPosition(A); aro.visible = true; aro.position.set(A.x, A.y + 0.25, A.z); aro.rotation.set(Math.PI / 2 + Math.sin(t * 15) * 0.14, Math.cos(t * 15) * 0.14, 0); aro.scale.setScalar(0.95); const q = trava as Boi; const pt = Math.hypot(q.x - P.x, q.z - P.z) < alcance(q); mira.visible = true; mira.position.set(q.x, 0.1, q.z); mira.scale.setScalar(1 + Math.sin(t * 8) * 0.06); (mira.material as THREE.MeshBasicMaterial).color.setHex(pt ? 0x3ddc84 : 0xffffff); }
-    let i = 0; gente.forEach((g) => { const o2 = g.o, k = Math.min(1, dt * 5); o2.x += (g.tx - o2.x) * k; o2.z += (g.tz - o2.z) * k; o2.r += wrap(g.tr - o2.r) * k; if (!g.r && i < MAXG) { g.r = novoRider(); scene.add(g.r.group); g.r.group.add(g.nome); } i++; if (!g.r) return; g.r.group.position.set(o2.x, 0, o2.z); g.r.group.rotation.y = o2.r; g.r.update(t, Math.hypot(g.tx - o2.x, g.tz - o2.z) < 0.15 ? 0 : o2.v, o2.w === 1 ? 1 : 0, o2.w === 2 ? 0.5 : 0); if (g.ac && t > g.act) { some(g.ac); g.ac = null; } });
+    let i = 0; gente.forEach((g) => { const o2 = g.o, k = Math.min(1, dt * 5); o2.x += (g.tx - o2.x) * k; o2.z += (g.tz - o2.z) * k; o2.r += wrap(g.tr - o2.r) * k; if (!g.r && i < MAXG) { g.r = novoRider(); sombra(g.r.group); scene.add(g.r.group); g.r.group.add(g.nome); } i++; if (!g.r) return; g.r.group.position.set(o2.x, 0, o2.z); g.r.group.rotation.y = o2.r; g.r.update(t, Math.hypot(g.tx - o2.x, g.tz - o2.z) < 0.15 ? 0 : o2.v, o2.w === 1 ? 1 : 0, o2.w === 2 ? 0.5 : 0); if (g.ac && t > g.act) { some(g.ac); g.ac = null; } });
     if (meuAc && t > meuAcT) { some(meuAc); meuAc = null; }
     if (Math.hypot(sx, sy) > 0.12 || P.v > 0.5) camR += wrap(P.r - camR) * Math.min(1, dt * (preso ? 1.5 : 1.9));
-    if (!livre) { const dist = cam.aspect < 0.8 ? 9.6 : 8.2; C.set(P.x + Math.sin(camR) * dist, 4.7, P.z + Math.cos(camR) * dist); cam.position.lerp(C, Math.min(1, dt * 9)); cam.position.y = Math.max(1.5, cam.position.y); cam.lookAt(P.x - Math.sin(camR) * 5, 1.7, P.z - Math.cos(camR) * 5); const f = 56 + P.v * 0.7; if (Math.abs(cam.fov - f) > 0.1) { cam.fov += (f - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); } }
+    if (!livre) { let dist = cam.aspect < 0.8 ? 9.6 : 8.2; const tapa = (d: number) => { const x = P.x + Math.sin(camR) * d, z = P.z + Math.cos(camR) * d; return L.obst.some((c) => (c.hx ? Math.abs(x - c.x) < c.hx + 0.6 && Math.abs(z - c.z) < c.hz! + 0.6 : c.r! > 2.35 && Math.hypot(x - c.x, z - c.z) < c.r! + 0.4)); }; while (dist > 3.4 && (tapa(dist) || tapa(dist * 0.7))) dist -= 0.6; // a câmera não entra em parede
+      C.set(P.x + Math.sin(camR) * dist, 4.7, P.z + Math.cos(camR) * dist); cam.position.lerp(C, Math.min(1, dt * 9)); cam.position.y = Math.max(1.5, cam.position.y); cam.lookAt(P.x - Math.sin(camR) * 5, 1.7, P.z - Math.cos(camR) * 5); const f = 56 + P.v * 0.7; if (Math.abs(cam.fov - f) > 0.1) { cam.fov += (f - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); } }
     L.update(t, P.x, P.z);
   };
   const hud = () => { let seta: number | null = null, dist = 0; let alvo: Hud['alvo'] = 'boi'; let q: { x: number; z: number } | null = null; if (preso) { alvo = 'curral'; q = CURRAL; } else if (dour.st === 'solto' && (feitos > 0 || Math.hypot(dour.x - P.x, dour.z - P.z) < 25)) { alvo = 'ouro'; q = dour; } else { let m = 1e9; bois.forEach((b) => { if (b.st === 'solto') { const d = Math.hypot(b.x - P.x, b.z - P.z); if (d < m) { m = d; q = b; } } }); } if (q) { dist = Math.round(Math.hypot(q.x - P.x, q.z - P.z)); if (preso || dist > 12) seta = -wrap(Math.atan2(-(q.x - P.x), -(q.z - P.z)) - camR); }
     const tr = trava as Boi | null; cb.hud({ trava: !!tr, perto: !!tr && Math.hypot(tr.x - P.x, tr.z - P.z) < alcance(tr), puxa: preso ? Math.max(0, forca) : -1, seta, alvo, dist, combo: t - ultEnt < 45 ? combo : 0 }); };
   const lacar = () => { if (jogo || preso || recarga > 0) return; if (!trava) { recarga = 0.4; cb.diz('Chega perto de um boi', 'info'); return; } const d = Math.hypot(trava.x - P.x, trava.z - P.z); jogo = { q: trava, k: 0, ok: d < alcance(trava) }; recarga = 0.9; audio.whip(); };
 
-  let livre = false, parado = false, morto = false, raf = 0, ant = performance.now(), th = 0, casco = 0, lento = 16, nq = 0; cam.position.set(0, 5, 72);
+  let livre = false, parado = false, morto = false, raf = 0, ant = performance.now(), th = 0, casco = 0, lento = 16, nq = 0; cam.position.set(INICIO.x, 5, INICIO.z + 9);
   const mede = () => { const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; mede(); const ro = new ResizeObserver(mede); ro.observe(el);
-  const laco = (n: number) => { if (morto) return; raf = requestAnimationFrame(laco); const ms = n - ant; ant = n; const dt = Math.min(0.05, ms / 1000); if (document.hidden) return; lento += (Math.min(ms, 200) - lento) * 0.04; if (++nq % 90 === 0 && lento > 34) { if (dpr > 0.8) { dpr = Math.max(0.8, dpr - 0.3); R.setPixelRatio(dpr); mede(); } else if (R.shadowMap.autoUpdate) R.shadowMap.autoUpdate = false; }
+  const laco = (n: number) => { if (morto) return; raf = requestAnimationFrame(laco); const ms = n - ant; ant = n; const dt = Math.min(0.05, ms / 1000); if (document.hidden) return; lento += (Math.min(ms, 200) - lento) * 0.04; if (++nq % 90 === 0 && lento > 34) { if (dpr > 0.8) { dpr = Math.max(0.8, dpr - 0.3); R.setPixelRatio(dpr); mede(); } else scene.traverse((x) => { const l = x as THREE.DirectionalLight; if (l.isDirectionalLight) l.castShadow = false; }); lento = 16; }
     if (!parado) { passo(dt); if (P.v > 4 && (casco -= dt) < 0) { casco = 4.6 / P.v; audio.hoof(); } } quadro(dt); if ((th += dt) > 0.09) { th = 0; hud(); } R.render(scene, cam); };
   raf = requestAnimationFrame(laco);
   return {

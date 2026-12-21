@@ -99,7 +99,7 @@ vec3 sky(vec3 d){
   c=mix(c,mix(sombra,luz,lit),dens*.92);
   float ci=smoothstep(.56,.84,fbm(p*vec2(.012,.09)+.6,20.))*smoothstep(.10,.3,d.y); c=mix(c,mix(vec3(.52,.46,.56),vec3(1.1,.42,.16),q),ci*.4*(1.-dens));
   if(uNoite>0.){ vec3 nt=mix(vec3(.030,.045,.13),vec3(.006,.012,.050),smoothstep(0.,.5,y)); nt+=mix(vec3(.10,.05,.10),vec3(.62,.20,.07),pow(side,3.))*exp(-y*7.); nt=mix(nt,nt*.55+c*vec3(.05,.05,.10),dens);
-    vec2 su=vec2(atan(d.z,d.x)*160.,asin(clamp(d.y,-1.,1.))*160.); vec2 si=floor(su), sf=fract(su)-.5; float es=step(.9965,h21(si+9.))*smoothstep(.34,.0,length(sf))*smoothstep(.12,.4,y)*(1.-dens); nt+=vec3(.9,.95,1.1)*es*1.6; c=mix(c,nt,uNoite); }
+    vec2 su=vec2(atan(d.z,d.x)*160.,asin(clamp(d.y,-1.,1.))*160.); vec2 si=floor(su), sf=fract(su)-.5; float es=step(.9965,h21(si+9.))*smoothstep(.34,.0,length(sf))*smoothstep(.12,.4,y)*(1.-dens); nt+=vec3(.9,.95,1.1)*es*1.6; c=mix(c,nt*.42,uNoite); }
   return c;
 }`;
 export function bakeSky(r: THREE.WebGLRenderer, hi: boolean, noite = false): THREE.Texture {
