@@ -9,8 +9,8 @@ import { TYPES, type TypeKey } from './quiz/quiz';
 import { nativeShare } from './shareKit';
 import { appHome, readArrival, track } from './track';
 
-export type PortaId = 'jogo' | 'quiz' | 'voto' | 'telefones';
-const IDS: PortaId[] = ['jogo', 'quiz', 'voto', 'telefones'];
+export type PortaId = 'jogo' | 'praca' | 'quiz' | 'voto' | 'telefones';
+const IDS: PortaId[] = ['jogo', 'praca', 'quiz', 'voto', 'telefones'];
 /** O Worker marca a porta no HTML; ?porta= serve pra testar em qualquer endereço. */
 export function readPorta(): PortaId | null {
   if (typeof window === 'undefined') return null;
@@ -58,7 +58,7 @@ const Telefones: React.FC = () => {
   );
 };
 
-export const Porta: React.FC<{ id: Exclude<PortaId, 'jogo'> }> = ({ id }) => {
+export const Porta: React.FC<{ id: Exclude<PortaId, 'jogo' | 'praca'> }> = ({ id }) => {
   const pl = readArrival()?.payload ?? null;
   if (id === 'quiz') return <Quiz closeLabel="Ver o que mais tem" friend={pl?.t === 'quiz' && pl.k in TYPES ? { n: pl.n, k: pl.k as TypeKey } : null} onClose={() => { window.location.href = appHome(); }} />;
   return (

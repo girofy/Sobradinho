@@ -6,7 +6,6 @@ import { modelsReady } from './models';
 import { buildWorld, MORRO, TRACK_END } from '../barragem/world';
 import { createBull, createRider } from './actors';
 import { audio } from '../barragem/audio';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { dayRoster, nextKey, rngFor, todayKey, TIER_NAME, type BullDef } from './daily';
 
 export type BannerKind = 'perfect' | 'catch' | 'miss' | 'info' | 'level';
@@ -64,8 +63,7 @@ export function createLaco(container: HTMLElement, cb: Callbacks, opts: Options 
   container.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54, w / h, 0.3, 7000);
-  const world = buildWorld(scene, opts.quality ?? 'high', { faixas: false });
-  { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; pm.dispose(); }
+  const world = buildWorld(scene, opts.quality ?? 'high', { faixas: false, renderer });
   scene.traverse((o: THREE.Object3D) => { const m = o as THREE.Mesh; if (m.isMesh) m.receiveShadow = true; });
   const rider = createRider(); scene.add(rider.group);
   if (opts.hatColor !== undefined) rider.group.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach((mt) => { const s = mt as THREE.MeshStandardMaterial; if (s.color && (s.name === 'HatBrown' || s.name === 'HatLightBrown')) s.color.setHex(opts.hatColor!); }); });

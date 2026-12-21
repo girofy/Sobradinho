@@ -24,6 +24,7 @@ import { Onboarding } from './Onboarding';
 import { AuthProvider, useAuth } from './auth';
 import { Login } from './Login';
 import { Porta, readPorta } from './Porta';
+const PracaL = React.lazy(() => import('./praca/Praca'));
 import { Logo } from './ui';
 
 const RouteView: React.FC<{ r: Route }> = ({ r }) => {
@@ -164,6 +165,7 @@ export default function AppV2() {
   if (PAINEL) return <Painel />;
   if (TELAO) return <Telao />;
   const porta = readPorta();
+  if (porta === 'praca') return <React.Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#15122a] text-white text-[18px] font-extrabold">Montando a praça…</div>}><PracaL /></React.Suspense>;
   if (porta === 'jogo') { const pl = readArrival()?.payload; return <React.Suspense fallback={<div className="p-8">Carregando…</div>}><GameSheetL surface="porta" friend={pl?.t === 'laco' ? pl : null} onClose={() => { window.location.href = appHome(); }} /></React.Suspense>; }
   if (porta) return <Porta id={porta} />;
   if (BARRAGEM && new URLSearchParams(window.location.search).get('barragem') === 'laco') { const q = new URLSearchParams(window.location.search); if (!q.has('bot') && !q.has('debug') && !q.has('skip')) return <React.Suspense fallback={<div className="p-8">Carregando…</div>}><GameSheetL surface="link" onClose={() => { window.location.href = appHome(); }} /></React.Suspense>; return <React.Suspense fallback={<div className="p-8">Carregando…</div>}><Laco3D onDone={(r) => { (window as unknown as { __end: unknown }).__end = r; }} onExit={() => { window.location.search = ''; }} bot={q.has('bot')} debug={q.has('debug')} skipIntro={q.has('skip')} dayKey={q.get('day') ?? undefined} /></React.Suspense>; }

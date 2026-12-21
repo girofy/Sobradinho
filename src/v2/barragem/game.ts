@@ -47,7 +47,7 @@ export function createGame(container: HTMLElement, cb: Callbacks, opts: Options 
   container.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, w / h, 0.3, 7000);
-  const world = buildWorld(scene, opts.quality ?? 'high');
+  const world = buildWorld(scene, opts.quality ?? 'high', { renderer });
   const course: Course = makeCourse();
   const rider = createRider(); scene.add(rider.group);
   let bull = createBull(); scene.add(bull.group);

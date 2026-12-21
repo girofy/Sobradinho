@@ -145,6 +145,10 @@ export const Login: React.FC = () => {
                   <BullFace b={boss} size={136} className="absolute -right-1 bottom-0" />
                 </button>
               )}
+              <button onClick={() => { haptic('pop'); goPorta('praca'); }} className="relative block w-full h-[172px] overflow-hidden rounded-[26px] bg-[#1a1638] text-left text-white active:scale-[.98] transition-transform">
+                <img src={`${import.meta.env.BASE_URL}img/praca-porta.jpg`} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                <span className="absolute inset-x-0 bottom-0 p-5 pt-12 bg-gradient-to-t from-[#0B1442] to-transparent"><span className="block text-[26px] leading-[1.04] font-extrabold tracking-tight">Entrar na praça</span><span className="mt-1 block text-[15px] font-semibold leading-snug">Acha os bois soltos e vê quem mais tá lá.</span></span>
+              </button>
               <div className="grid grid-cols-2 gap-3">
                 {lead !== 'quiz' && <Door onClick={() => goPorta('quiz')} Icon={Smile} bg="#6D3BEB" t="Que tipo de sobradinhense é você?" s="1 minuto" />}
                 <Door onClick={() => goPorta('telefones')} Icon={Phone} bg="#D92D3A" t="Telefones que salvam" s="Toca e liga" />

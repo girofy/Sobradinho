@@ -21,6 +21,7 @@ import type { BullDef } from '../laco/daily';
 import { BullFace } from '../laco/BullFace';
 import { HATS, hatColor, hatUnlocked, readCurral, saveCurral } from '../laco/curral';
 
+const praca = typeof window !== 'undefined' && window.location.hostname === 'sobradinho.online' ? '/praca' : `${appHome()}?porta=praca`;
 const Laco3D = React.lazy(() => import('../laco/Laco3D'));
 
 /** WebGL2 e um aparelho que aguenta: 3D. Senão, o jogo leve 2D. */
@@ -167,6 +168,7 @@ const actions = run ? (
           </div>
           {note && <p className="text-[14px] font-semibold text-emerald-700 mt-2" role="status">{note}</p>}
           <button onClick={() => start()} className="mt-3 w-full h-14 rounded-2xl bg-[#0B1F4D] text-white text-[17px] font-extrabold flex items-center justify-center gap-2 active:scale-[.98]"><RotateCcw className="w-5 h-5" /> Jogar de novo</button>
+          <a href={praca} onClick={() => track('porta', { surface: 'fim-jogo', p: 'praca' })} className="mt-3 flex items-center gap-3 min-h-[76px] rounded-2xl bg-[#FF7A1A] text-[#2A1000] px-4 py-3 active:scale-[.98] transition-transform"><span className="flex-1"><span className="block text-[19px] font-extrabold leading-tight">Agora leva o cavalo pra praça</span><span className="block text-[15px] font-semibold leading-snug">Tem boi solto lá, e você vê quem mais tá jogando.</span></span><ArrowRight className="w-6 h-6 shrink-0" /></a>
         </>
       ) : null;
   return (
