@@ -337,7 +337,7 @@ async function rotaDoApp(req, env, u) {
 // Hub: em vez de "conhecer o app" (genérico), cada módulo com a sua porta.
 function arrumaHub(t) {
   const m = [["/praca", "Boi na Praça: entra e laça"], ["/quiz", "Que tipo de sobradinhense é você?"], ["/voto", "Pergunta de hoje"], ["/telefones", "Telefones que salvam"], ["/servicos", "Achar quem resolve"], ["/app/", "Ver tudo no app"]];
-  const css = `<style>.mods{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mods a{min-height:64px;display:flex;align-items:center;padding:12px 14px;border-radius:20px;background:#fff;color:#0b1442;font:800 16px/1.15 var(--disp);text-decoration:none;box-shadow:0 14px 30px -20px rgba(3,10,70,.8)}.mods a:last-child{grid-column:1/-1;min-height:52px;justify-content:center;background:rgba(255,255,255,.18);color:#fff;box-shadow:none}.mods a:active{transform:scale(.97)}</style>`;
+  const css = `<style>.mods{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mods a{min-height:64px;display:flex;align-items:center;padding:12px 14px;border-radius:20px;background:#fff;color:#0b1442;font:800 16px/1.15 var(--disp);text-decoration:none;box-shadow:0 14px 30px -20px rgba(3,10,70,.8)}.mods a:first-child,.mods a:last-child{grid-column:1/-1}.mods a:last-child{justify-content:center;background:#05239a;color:#fff}.mods a:active{transform:scale(.97)}</style>`;
   const fila = `<nav class="mods" aria-label="O que tem aqui">${m.map(([h, n]) => `<a href="${h}?r=hub">${n}</a>`).join("")}</nav>`;
   return t.replace("</head>", css + "</head>").replace(/https:\/\/jogo\.sobradinho\.online\/\?barragem=laco&(?:amp;)?r=hub-jogo/, "/jogo?r=hub-jogo")
     .replace(/(<a class="card site"[\s\S]*?<\/a>)/, fila)
