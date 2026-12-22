@@ -25,7 +25,7 @@ export const CitizenCardModal: React.FC<CitizenCardModalProps> = ({
 
   const handleShare = () => {
     navigator.clipboard.writeText(
-      `Cartão Gente Daqui — ${userName} • ${userNeighborhood}\nSobradinho Online: https://sobradinho.girofy.site/`
+      `Cartão Gente Daqui — ${userName} • ${userNeighborhood}\nSobradinho Online: https://sobradinho.online/`
     );
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

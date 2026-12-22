@@ -1,0 +1,23 @@
+<html><head><link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Bricolage+Grotesque:wght@800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;width:1080px;height:1350px;background:#0024fd;overflow:hidden;position:relative;color:#FFC233}
+.art{position:absolute;left:0;top:175px;width:1080px;height:1350px;background:url(anuncio-3-arte.png) center top/1080px auto no-repeat}
+.kick{position:absolute;top:56px;width:100%;text-align:center;font:800 26px 'Bricolage Grotesque';letter-spacing:7px}
+#h{position:absolute;top:104px;left:40px;width:1000px;text-align:center;font-family:'Titan One';line-height:.86}
+.l{display:table;margin:0 auto;white-space:nowrap}
+.l:last-child{margin-top:34px}
+.c{display:inline-block;transform-origin:50% 100%}
+.cta{position:absolute;left:50%;transform:translateX(-50%);top:1160px;background:#0024fd;color:#FFC233;font:800 30px 'Bricolage Grotesque';letter-spacing:1px;padding:18px 34px;border-radius:999px;white-space:nowrap}
+</style></head><body>
+<div class="art"></div>
+<div class="kick">SOBRADINHO ONLINE</div>
+<div id="h"></div>
+<div class="cta">DESCUBRA O APP →</div>
+<script>
+const lines=['SUA CIDADE','NA PALMA','DA MÃO.'];let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
+const h=document.getElementById('h');
+lines.forEach(t=>{const d=document.createElement('span');d.className='l';
+[...t].forEach(ch=>{const c=document.createElement('span');c.className='c';c.textContent=ch===' '?' ':ch;
+c.style.transform=`scale(${.9+r()*.16},${.92+r()*.2}) rotate(${(r()-.5)*5}deg)`;d.appendChild(c)});h.appendChild(d)});
+document.fonts.ready.then(()=>{h.querySelectorAll('.l').forEach(d=>{d.style.fontSize='100px';const w=d.getBoundingClientRect().width;d.style.fontSize=(100*1000/w*.97)+'px'});document.body.dataset.ok=1});
+</script></body></html>
